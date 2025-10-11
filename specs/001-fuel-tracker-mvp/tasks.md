@@ -23,16 +23,16 @@
 
 **Purpose**: Project initialization and basic structure
 
-- [ ] T001 [P] [Setup] Create backend project structure: `backend/src/{models,schemas,services,api,db,auth}`, `backend/tests/{unit,integration,contract}`
-- [ ] T002 [P] [Setup] Create frontend project structure: `frontend/src/{components/{forms,charts,cards,layout},pages,services,utils}`
-- [ ] T003 [P] [Setup] Initialize backend Python project with FastAPI, SQLAlchemy, Alembic, pytest, ruff in `backend/requirements.txt`
-- [ ] T004 [P] [Setup] Initialize frontend Node project with ViteJS, React, TailwindCSS, Recharts in `frontend/package.json`
-- [ ] T005 [P] [Setup] Configure ruff and black for Python linting in `backend/pyproject.toml`
-- [ ] T006 [P] [Setup] Configure ESLint and Prettier for frontend in `frontend/.eslintrc.js`
-- [ ] T007 [P] [Setup] Create `docker-compose.yml` with backend, frontend, database (PostgreSQL) services
-- [ ] T008 [P] [Setup] Create `Dockerfile.backend` with Python 3.11+ base image and entrypoint for migrations
-- [ ] T009 [P] [Setup] Create `Dockerfile.frontend` with Node base image and Vite build configuration
-- [ ] T010 [P] [Setup] Configure TailwindCSS with purge settings and responsive breakpoints (360px, 1280px) in `frontend/tailwind.config.js`
+- [X] T001 [P] [Setup] Create backend project structure: `backend/src/{models,schemas,services,api,db,auth}`, `backend/tests/{unit,integration,contract}`
+- [X] T002 [P] [Setup] Create frontend project structure: `frontend/src/{components/{forms,charts,cards,layout},pages,services,utils}`
+- [X] T003 [P] [Setup] Initialize backend Python project with FastAPI, SQLAlchemy, Alembic, pytest, ruff in `backend/requirements.txt`
+- [X] T004 [P] [Setup] Initialize frontend Node project with ViteJS, React, TailwindCSS, Recharts in `frontend/package.json`
+- [X] T005 [P] [Setup] Configure ruff and black for Python linting in `backend/pyproject.toml`
+- [X] T006 [P] [Setup] Configure ESLint and Prettier for frontend in `frontend/.eslintrc.js`
+- [X] T007 [P] [Setup] Create `docker-compose.yml` with backend, frontend, database (PostgreSQL) services
+- [X] T008 [P] [Setup] Create `Dockerfile.backend` with Python 3.11+ base image and entrypoint for migrations
+- [X] T009 [P] [Setup] Create `Dockerfile.frontend` with Node base image and Vite build configuration
+- [X] T010 [P] [Setup] Configure TailwindCSS with purge settings and responsive breakpoints (360px, 1280px) in `frontend/tailwind.config.js`
 
 ---
 
@@ -42,14 +42,14 @@
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T011 [Foundation] Setup Alembic migrations framework in `backend/alembic/` with env.py and script.py.mako
+- [X] T011 [Foundation] Setup Alembic migrations framework in `backend/alembic/` with env.py and script.py.mako
 - [ ] T012 [P] [Foundation] Create database connection module in `backend/src/db/session.py` with SQLAlchemy engine and session factory
 - [ ] T013 [P] [Foundation] Create base SQLAlchemy model in `backend/src/models/__init__.py` with declarative_base
 - [ ] T014 [Foundation] Create initial Alembic migration for User, Vehicle, FillUp tables with constraints (foreign keys, CHECK constraints, indexes) in `backend/alembic/versions/001_initial_schema.py`
 - [ ] T015 [P] [Foundation] Implement password hashing utilities (bcrypt) in `backend/src/auth/password.py`
 - [ ] T016 [P] [Foundation] Implement session management middleware in `backend/src/auth/session.py` with HTTP-only cookie configuration
 - [ ] T017 [P] [Foundation] Create authentication dependency injection helpers in `backend/src/auth/dependencies.py` for get_current_user
-- [ ] T018 [Foundation] Setup FastAPI app initialization in `backend/src/main.py` with CORS, middleware, and health endpoint
+- [X] T018 [Foundation] Setup FastAPI app initialization in `backend/src/main.py` with CORS, middleware, and health endpoint
 - [ ] T019 [P] [Foundation] Create error handling middleware in `backend/src/api/errors.py` for consistent error responses
 - [ ] T020 [P] [Foundation] Setup logging configuration in `backend/src/utils/logging.py` with correlation IDs
 - [ ] T021 [P] [Foundation] Create environment configuration module in `backend/src/config.py` for DATABASE_URL, SESSION_SECRET, etc.
