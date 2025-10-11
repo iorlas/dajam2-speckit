@@ -111,7 +111,7 @@ A driver who owns multiple vehicles adds, edits, and switches between vehicles t
 
 ### User Story 7 - Customizing User Preferences and Units (Priority: P3)
 
-A driver customizes their profile settings including display name, preferred currency, distance units (km/mi), volume units (L/gal), and timezone to match their preferences and location.
+A driver customizes their profile settings including display name, distance units (km/mi), volume units (L/gal), and timezone to match their preferences and location.
 
 **Why this priority**: User preferences enhance the experience by presenting data in familiar units and formats, but the app functions perfectly well with default metric units. This is a quality-of-life improvement rather than core functionality.
 
@@ -119,10 +119,10 @@ A driver customizes their profile settings including display name, preferred cur
 
 **Acceptance Scenarios**:
 
-1. **Given** an authenticated user, **When** they update their profile with a display name, preferred currency (ISO code), preferred distance unit (km or mi), preferred volume unit (L or gal), and timezone, **Then** the settings are saved and applied throughout the application
+1. **Given** an authenticated user, **When** they update their profile with a display name, preferred distance unit (km or mi), preferred volume unit (L or gal), and timezone, **Then** the settings are saved and applied throughout the application
 2. **Given** a user with data stored in metric units, **When** they change their preferred distance unit from km to miles and volume unit from liters to gallons, **Then** all consumption metrics switch from L/100km to MPG, all distances display in miles, all volumes display in gallons, using correct conversion factors (1 US gallon = 3.78541 L, 1 mile = 1.60934 km)
 3. **Given** a user viewing statistics in imperial units, **When** they switch back to metric units in settings, **Then** all data displays correctly in metric units again
-4. **Given** a user with a preferred currency set, **When** they view cost data throughout the app, **Then** all currency amounts are formatted according to that currency with appropriate symbols and 2 decimal places
+4. **Given** a user viewing cost data throughout the app, **When** they see currency amounts, **Then** all amounts are displayed in USD format with the $ symbol and 2 decimal places
 
 ---
 
@@ -187,7 +187,6 @@ A driver exports their fuel tracking data to CSV format for external analysis or
 - What happens when a user tries to add a fill-up with an odometer reading exactly equal to the previous entry? System should reject this as invalid (distance would be zero, making consumption calculations impossible or misleading).
 - What happens when a user has fill-ups from multiple years and selects "year-to-date"? System should show data from January 1 of the current year to today only.
 - What happens when a user enters a very high odometer reading (e.g., 999999 km)? System should accept valid high values but may want to warn if the distance since last fill-up is unusually large (e.g., >2000 km) to catch potential data entry errors.
-- What happens when currency conversion rates change? Not applicable for MVP—users enter amounts in their chosen currency; no live conversion is performed.
 - What happens when a user tries to sign up with an email that already exists? System should display a clear error message indicating the email is already registered and offer a link to sign in or reset password.
 - What happens when session expires while user is filling out a form? System should either persist form data and redirect to sign-in, or display a clear message about session expiration.
 
@@ -210,11 +209,11 @@ A driver exports their fuel tracking data to CSV format for external analysis or
 #### User Profile & Settings
 
 - **FR-010**: System MUST allow users to set and update their display name (optional)
-- **FR-011**: System MUST allow users to set preferred currency (ISO code, defaulting to locale-based inference)
-- **FR-012**: System MUST allow users to set preferred distance unit (kilometers or miles)
-- **FR-013**: System MUST allow users to set preferred volume unit (liters or gallons)
-- **FR-014**: System MUST allow users to set timezone (defaulting to browser timezone)
-- **FR-015**: System MUST store all measurement data in canonical metric units (km, L) regardless of user preferences
+- **FR-011**: System MUST allow users to set preferred distance unit (kilometers or miles)
+- **FR-012**: System MUST allow users to set preferred volume unit (liters or gallons)
+- **FR-013**: System MUST allow users to set timezone (defaulting to browser timezone)
+- **FR-014**: System MUST store all measurement data in canonical metric units (km, L) regardless of user preferences
+- **FR-015**: System MUST store all currency amounts in USD
 - **FR-016**: System MUST convert displayed values to user-preferred units using standard conversion factors (1 US gallon = 3.78541 L, 1 mile = 1.60934 km)
 - **FR-017**: System MUST apply unit preference changes across all views (dashboard, history, statistics, charts) without altering stored data
 
@@ -256,7 +255,7 @@ A driver exports their fuel tracking data to CSV format for external analysis or
 - **FR-045**: System MUST skip metric calculations when distance since last fill-up is zero or undefined (baseline entries)
 - **FR-046**: System MUST calculate rolling window aggregations (default last 30 days, configurable to 90 days, year-to-date, or custom range) including: average cost per liter, average consumption (L/100km or MPG), average distance per day, average cost per km, total spend, total distance
 - **FR-047**: System MUST calculate per-brand and per-grade statistics including: all-time average consumption, all-time average cost per liter, all-time average cost per km, number of fill-ups
-- **FR-048**: System MUST display currency values with 2 decimal places using locale-aware formatting
+- **FR-048**: System MUST display all currency values in USD with $ symbol and 2 decimal places (e.g., $45.67)
 - **FR-049**: System MUST display volume values with 2 decimal places
 - **FR-050**: System MUST display prices per liter with 2 decimal places (configurable to 3 if needed)
 - **FR-051**: System MUST display efficiency (L/100km) with 1 decimal place
@@ -306,10 +305,10 @@ A driver exports their fuel tracking data to CSV format for external analysis or
 
 ### Key Entities
 
-- **User**: Represents an individual driver account; attributes include email (unique identifier), hashed password, display name (optional), preferred currency, preferred distance unit, preferred volume unit, timezone, account creation timestamp, authentication events log
+- **User**: Represents an individual driver account; attributes include email (unique identifier), hashed password, display name (optional), preferred distance unit, preferred volume unit, timezone, account creation timestamp, authentication events log
 - **Vehicle**: Represents a car or other vehicle owned/tracked by a user; attributes include name/label (required), make (optional), model (optional), year (optional), fuel type (optional); each vehicle belongs to exactly one user
-- **Fill-Up Entry**: Represents a single fuel fill-up event; attributes include associated vehicle, date, odometer reading, station name, fuel brand, fuel grade, quantity in liters (stored canonically), total amount paid, currency, optional notes (max 500 chars), creation timestamp; derived attributes include distance since last fill-up, unit price per liter, consumption (L/100km or MPG), cost per km/mile; each entry belongs to exactly one vehicle and one user; the first entry per vehicle is the baseline
-- **User Preferences**: Settings associated with a user account including display name, currency, distance unit, volume unit, timezone; these preferences control how data is presented but do not affect stored values
+- **Fill-Up Entry**: Represents a single fuel fill-up event; attributes include associated vehicle, date, odometer reading, station name, fuel brand, fuel grade, quantity in liters (stored canonically), total amount paid in USD, optional notes (max 500 chars), creation timestamp; derived attributes include distance since last fill-up, unit price per liter, consumption (L/100km or MPG), cost per km/mile; each entry belongs to exactly one vehicle and one user; the first entry per vehicle is the baseline
+- **User Preferences**: Settings associated with a user account including display name, distance unit, volume unit, timezone; these preferences control how data is presented but do not affect stored values; all currency amounts are always stored and displayed in USD
 - **Session**: Represents an authenticated user session with HTTP-only, Secure cookies; includes session ID, user ID, creation timestamp, expiration timestamp
 
 ## Success Criteria *(mandatory)*
@@ -323,21 +322,22 @@ A driver exports their fuel tracking data to CSV format for external analysis or
 - **SC-005**: 90% of users successfully add their first vehicle and first fill-up on first attempt without errors
 - **SC-006**: System correctly calculates consumption metrics (L/100km or MPG) matching manual calculations within 0.1 unit tolerance for 100% of entries with valid distance data
 - **SC-007**: System correctly converts between metric and imperial units matching standard conversion factors (1 US gallon = 3.78541 L, 1 mile = 1.60934 km) within acceptable floating-point precision for 100% of conversions
-- **SC-008**: Zero cross-user data leakage incidents in security testing and production
-- **SC-009**: Application starts successfully and applies database schema migrations within 2 minutes after running `docker compose up` on a clean clone
-- **SC-010**: All 11 primary screens (landing, sign up, sign in, dashboard, vehicle management, add/edit fill-up, history, statistics, settings, legal pages, error page) are accessible and functional
-- **SC-011**: Application remains responsive and functional with up to 1,000 fill-up entries per user without performance degradation
-- **SC-012**: Data export generates valid CSV files containing all user data (vehicles, fill-ups, settings) that can be opened in standard spreadsheet applications
-- **SC-013**: Account deletion permanently removes 100% of user data from the database with no orphaned records
-- **SC-014**: Application is mobile-responsive and usable on devices with screen width ≥360px and desktop screens ≥1280px
-- **SC-015**: Application functions correctly on the latest two major versions of Chrome
+- **SC-008**: All currency values are consistently displayed in USD format with $ symbol and 2 decimal places throughout the application
+- **SC-009**: Zero cross-user data leakage incidents in security testing and production
+- **SC-010**: Application starts successfully and applies database schema migrations within 2 minutes after running `docker compose up` on a clean clone
+- **SC-011**: All 11 primary screens (landing, sign up, sign in, dashboard, vehicle management, add/edit fill-up, history, statistics, settings, legal pages, error page) are accessible and functional
+- **SC-012**: Application remains responsive and functional with up to 1,000 fill-up entries per user without performance degradation
+- **SC-013**: Data export generates valid CSV files containing all user data (vehicles, fill-ups, settings) that can be opened in standard spreadsheet applications
+- **SC-014**: Account deletion permanently removes 100% of user data from the database with no orphaned records
+- **SC-015**: Application is mobile-responsive and usable on devices with screen width ≥360px and desktop screens ≥1280px
+- **SC-016**: Application functions correctly on the latest two major versions of Chrome
 
 ### Assumptions
 
 - Email verification is not required for MVP; accounts are immediately active upon registration
 - Users enter accurate odometer readings; the system validates monotonic increases but does not verify absolute accuracy
 - Users enter fuel amounts and costs manually from receipts; OCR and receipt scanning are out of scope
-- Currency amounts are entered in the user's preferred currency; no currency conversion or exchange rates are handled
+- **All currency amounts are in USD only**; multi-currency support, currency selection, and currency conversion are out of scope for MVP
 - All timestamps and dates are stored in UTC and converted to user's preferred timezone for display
 - Trip logging, route tracking, and telematics integrations are out of scope for MVP
 - Multi-user accounts, shared vehicles, fleet management, and organizational features are out of scope for MVP
