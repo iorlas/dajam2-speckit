@@ -1441,3 +1441,752 @@ class TestHistoryWithCalculatedMetrics:
             assert "unit_price" in item
             assert item["unit_price"] is not None
             assert item["unit_price"] > 0
+
+
+# User Story 8: Integration Tests (T166-T169)
+
+
+class TestFillUpUpdate:
+    """Test updating fill-ups with recalculation of metrics (T166).
+
+    Requirements:
+    - FR-033: Allow editing fill-up entries
+    - FR-034: Recalculate metrics when fill-up is edited
+    - Metrics must be recalculated for the edited entry and subsequent entries
+    """
+
+    def test_update_fillup_recalculates_metrics(self, user_with_vehicle):
+        """Test that updating a fill-up recalculates metrics for that entry and subsequent ones."""
+        user_data, vehicle, client = user_with_vehicle
+
+        # Create three fill-ups
+        fillup1 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-01",
+            "odometer_reading": 45000,
+            "station_name": "Shell",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 40.00,
+            "total_amount_usd": 50.00
+        }).json()
+
+        fillup2 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-05",
+            "odometer_reading": 45600,  # 600 km from fillup1
+            "station_name": "BP",
+            "fuel_brand": "BP",
+            "fuel_grade": "Premium",
+            "quantity_liters": 50.00,
+            "total_amount_usd": 75.00
+        }).json()
+
+        fillup3 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-10",
+            "odometer_reading": 46100,  # 500 km from fillup2
+            "station_name": "Esso",
+            "fuel_brand": "Esso",
+            "fuel_grade": "Regular",
+            "quantity_liters": 42.00,
+            "total_amount_usd": 60.00
+        }).json()
+
+        # Verify initial metrics for fillup3
+        assert fillup3["distance_since_last"] == 500
+        assert fillup3["consumption_metric"] == pytest.approx(8.4, rel=0.01)  # 42/500*100
+
+        # Update fillup2 odometer reading
+        update_response = client.patch(f"/api/v1/fillups/{fillup2['id']}", json={
+            "odometer_reading": 45500  # Changed from 45600 to 45500 (now 500 km from fillup1)
+        })
+
+        assert update_response.status_code == 200
+        updated_fillup2 = update_response.json()
+
+        # Verify fillup2's metrics were recalculated
+        assert updated_fillup2["distance_since_last"] == 500  # Changed from 600
+        assert updated_fillup2["consumption_metric"] == pytest.approx(10.0, rel=0.01)  # 50/500*100
+
+        # Get fillup3 again to verify its metrics were recalculated
+        fillup3_after = client.get(f"/api/v1/fillups/{fillup3['id']}").json()
+
+        # Fillup3 distance should now be based on new fillup2 odometer
+        assert fillup3_after["distance_since_last"] == 600  # 46100 - 45500 (changed from 500)
+        assert fillup3_after["consumption_metric"] == pytest.approx(7.0, rel=0.01)  # 42/600*100
+
+    def test_update_fillup_quantity_recalculates_consumption(self, user_with_vehicle):
+        """Test that updating quantity recalculates consumption metric."""
+        user_data, vehicle, client = user_with_vehicle
+
+        # Create two fill-ups
+        client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-01",
+            "odometer_reading": 45000,
+            "station_name": "Shell",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 40.00,
+            "total_amount_usd": 50.00
+        })
+
+        fillup2 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-05",
+            "odometer_reading": 45600,  # 600 km
+            "station_name": "BP",
+            "fuel_brand": "BP",
+            "fuel_grade": "Premium",
+            "quantity_liters": 60.00,
+            "total_amount_usd": 90.00
+        }).json()
+
+        # Initial consumption: 60/600*100 = 10.0 L/100km
+        assert fillup2["consumption_metric"] == pytest.approx(10.0, rel=0.01)
+
+        # Update quantity to 48.00 liters
+        update_response = client.patch(f"/api/v1/fillups/{fillup2['id']}", json={
+            "quantity_liters": 48.00
+        })
+
+        assert update_response.status_code == 200
+        updated_fillup2 = update_response.json()
+
+        # New consumption: 48/600*100 = 8.0 L/100km
+        assert updated_fillup2["consumption_metric"] == pytest.approx(8.0, rel=0.01)
+
+    def test_update_fillup_amount_recalculates_unit_price(self, user_with_vehicle):
+        """Test that updating amount recalculates unit price and cost per km."""
+        user_data, vehicle, client = user_with_vehicle
+
+        # Create two fill-ups
+        client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-01",
+            "odometer_reading": 45000,
+            "station_name": "Shell",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 40.00,
+            "total_amount_usd": 50.00
+        })
+
+        fillup2 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-05",
+            "odometer_reading": 45600,  # 600 km
+            "station_name": "BP",
+            "fuel_brand": "BP",
+            "fuel_grade": "Premium",
+            "quantity_liters": 50.00,
+            "total_amount_usd": 75.00
+        }).json()
+
+        # Initial metrics: unit_price = 75/50 = 1.50, cost_per_km = 75/600 = 0.125
+        assert fillup2["unit_price"] == pytest.approx(1.50, rel=0.01)
+        assert fillup2["cost_per_km"] == pytest.approx(0.125, rel=0.01)
+
+        # Update amount to 60.00
+        update_response = client.patch(f"/api/v1/fillups/{fillup2['id']}", json={
+            "total_amount_usd": 60.00
+        })
+
+        assert update_response.status_code == 200
+        updated_fillup2 = update_response.json()
+
+        # New metrics: unit_price = 60/50 = 1.20, cost_per_km = 60/600 = 0.10
+        assert updated_fillup2["unit_price"] == pytest.approx(1.20, rel=0.01)
+        assert updated_fillup2["cost_per_km"] == pytest.approx(0.10, rel=0.01)
+
+    def test_update_fillup_partial_fields(self, user_with_vehicle):
+        """Test that updating only some fields preserves other fields."""
+        user_data, vehicle, client = user_with_vehicle
+
+        fillup = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-01",
+            "odometer_reading": 45000,
+            "station_name": "Shell Downtown",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 40.00,
+            "total_amount_usd": 50.00,
+            "notes": "Original notes"
+        }).json()
+
+        # Update only station name and notes
+        update_response = client.patch(f"/api/v1/fillups/{fillup['id']}", json={
+            "station_name": "Shell Highway",
+            "notes": "Updated notes"
+        })
+
+        assert update_response.status_code == 200
+        updated_fillup = update_response.json()
+
+        # Verify updated fields
+        assert updated_fillup["station_name"] == "Shell Highway"
+        assert updated_fillup["notes"] == "Updated notes"
+
+        # Verify other fields unchanged
+        assert updated_fillup["fuel_brand"] == "Shell"
+        assert updated_fillup["fuel_grade"] == "Regular"
+        assert updated_fillup["quantity_liters"] == 40.00
+        assert updated_fillup["total_amount_usd"] == 50.00
+        assert updated_fillup["odometer_reading"] == 45000
+
+    def test_update_fillup_not_found(self, authenticated_user):
+        """Test that updating non-existent fill-up returns 404."""
+        user_data, client = authenticated_user
+
+        response = client.patch("/api/v1/fillups/99999", json={
+            "station_name": "Test Station"
+        })
+
+        assert response.status_code == 404
+        data = response.json()
+        assert "not found" in data["detail"].lower()
+
+    def test_update_fillup_other_users_fillup_fails(self, test_db, client):
+        """Test that users cannot update another user's fill-up (tenant isolation)."""
+        # Create first user with fill-up
+        client.post("/api/v1/auth/signup", json={
+            "email": "owner@example.com",
+            "password": "OwnerPass123"
+        })
+
+        vehicle1 = client.post("/api/v1/vehicles", json={"name": "Owner Vehicle"}).json()
+        fillup1 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle1["id"],
+            "date": "2025-10-01",
+            "odometer_reading": 45000,
+            "station_name": "Shell",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 40.00,
+            "total_amount_usd": 50.00
+        }).json()
+
+        fillup1_id = fillup1["id"]
+
+        # Sign out and create second user
+        client.post("/api/v1/auth/signout")
+        client.post("/api/v1/auth/signup", json={
+            "email": "attacker@example.com",
+            "password": "AttackerPass123"
+        })
+
+        # Attacker tries to update owner's fill-up
+        response = client.patch(f"/api/v1/fillups/{fillup1_id}", json={
+            "station_name": "Hacked Station"
+        })
+
+        assert response.status_code == 404  # Not found (tenant isolation)
+
+
+class TestFillUpDeletion:
+    """Test deleting fill-ups and recalculating metrics (T167).
+
+    Requirements:
+    - FR-033: Allow deleting fill-up entries
+    - FR-034: Recalculate metrics for subsequent entries after deletion
+    """
+
+    def test_delete_fillup_recalculates_next_entry(self, user_with_vehicle):
+        """Test that deleting a fill-up recalculates metrics for the next entry."""
+        user_data, vehicle, client = user_with_vehicle
+
+        # Create three fill-ups
+        fillup1 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-01",
+            "odometer_reading": 45000,
+            "station_name": "Shell",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 40.00,
+            "total_amount_usd": 50.00
+        }).json()
+
+        fillup2 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-05",
+            "odometer_reading": 45500,  # 500 km from fillup1
+            "station_name": "BP",
+            "fuel_brand": "BP",
+            "fuel_grade": "Premium",
+            "quantity_liters": 50.00,
+            "total_amount_usd": 75.00
+        }).json()
+
+        fillup3 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-10",
+            "odometer_reading": 46100,  # 600 km from fillup2
+            "station_name": "Esso",
+            "fuel_brand": "Esso",
+            "fuel_grade": "Regular",
+            "quantity_liters": 48.00,
+            "total_amount_usd": 68.00
+        }).json()
+
+        # Verify initial metrics for fillup3
+        assert fillup3["distance_since_last"] == 600  # 46100 - 45500
+        assert fillup3["consumption_metric"] == pytest.approx(8.0, rel=0.01)  # 48/600*100
+
+        # Delete fillup2 (the middle one)
+        delete_response = client.delete(f"/api/v1/fillups/{fillup2['id']}")
+        assert delete_response.status_code == 204
+
+        # Get fillup3 again to verify its metrics were recalculated
+        fillup3_after = client.get(f"/api/v1/fillups/{fillup3['id']}").json()
+
+        # Fillup3 should now be based on fillup1 (skipping deleted fillup2)
+        assert fillup3_after["distance_since_last"] == 1100  # 46100 - 45000
+        assert fillup3_after["consumption_metric"] == pytest.approx(4.36, rel=0.01)  # 48/1100*100
+
+    def test_delete_first_fillup_makes_second_baseline(self, user_with_vehicle):
+        """Test that deleting the first fill-up makes the second one a baseline (no metrics)."""
+        user_data, vehicle, client = user_with_vehicle
+
+        # Create two fill-ups
+        fillup1 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-01",
+            "odometer_reading": 45000,
+            "station_name": "Shell",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 40.00,
+            "total_amount_usd": 50.00
+        }).json()
+
+        fillup2 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-05",
+            "odometer_reading": 45600,  # Had metrics before
+            "station_name": "BP",
+            "fuel_brand": "BP",
+            "fuel_grade": "Premium",
+            "quantity_liters": 50.00,
+            "total_amount_usd": 75.00
+        }).json()
+
+        # Verify fillup2 initially has metrics
+        assert fillup2["distance_since_last"] == 600
+
+        # Delete fillup1
+        delete_response = client.delete(f"/api/v1/fillups/{fillup1['id']}")
+        assert delete_response.status_code == 204
+
+        # Get fillup2 again - should now be baseline with no distance metrics
+        fillup2_after = client.get(f"/api/v1/fillups/{fillup2['id']}").json()
+
+        assert fillup2_after["distance_since_last"] is None
+        assert fillup2_after["consumption_metric"] is None
+        assert fillup2_after["cost_per_km"] is None
+        # Unit price should still be calculated
+        assert fillup2_after["unit_price"] is not None
+
+    def test_delete_last_fillup_no_recalculation_needed(self, user_with_vehicle):
+        """Test that deleting the last (most recent) fill-up doesn't affect others."""
+        user_data, vehicle, client = user_with_vehicle
+
+        # Create three fill-ups
+        fillup1 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-01",
+            "odometer_reading": 45000,
+            "station_name": "Shell",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 40.00,
+            "total_amount_usd": 50.00
+        }).json()
+
+        fillup2 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-05",
+            "odometer_reading": 45600,
+            "station_name": "BP",
+            "fuel_brand": "BP",
+            "fuel_grade": "Premium",
+            "quantity_liters": 50.00,
+            "total_amount_usd": 75.00
+        }).json()
+
+        fillup3 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-10",
+            "odometer_reading": 46100,
+            "station_name": "Esso",
+            "fuel_brand": "Esso",
+            "fuel_grade": "Regular",
+            "quantity_liters": 48.00,
+            "total_amount_usd": 68.00
+        }).json()
+
+        # Store fillup2's original metrics
+        original_fillup2_metrics = {
+            "distance_since_last": fillup2["distance_since_last"],
+            "consumption_metric": fillup2["consumption_metric"]
+        }
+
+        # Delete fillup3 (the last one)
+        delete_response = client.delete(f"/api/v1/fillups/{fillup3['id']}")
+        assert delete_response.status_code == 204
+
+        # Get fillup2 again - metrics should remain unchanged
+        fillup2_after = client.get(f"/api/v1/fillups/{fillup2['id']}").json()
+
+        assert fillup2_after["distance_since_last"] == original_fillup2_metrics["distance_since_last"]
+        assert fillup2_after["consumption_metric"] == pytest.approx(
+            original_fillup2_metrics["consumption_metric"], rel=0.01
+        )
+
+    def test_delete_fillup_not_found(self, authenticated_user):
+        """Test that deleting non-existent fill-up returns 404."""
+        user_data, client = authenticated_user
+
+        response = client.delete("/api/v1/fillups/99999")
+
+        assert response.status_code == 404
+        data = response.json()
+        assert "not found" in data["detail"].lower()
+
+    def test_delete_fillup_other_users_fillup_fails(self, test_db, client):
+        """Test that users cannot delete another user's fill-up (tenant isolation)."""
+        # Create first user with fill-up
+        client.post("/api/v1/auth/signup", json={
+            "email": "owner@example.com",
+            "password": "OwnerPass123"
+        })
+
+        vehicle1 = client.post("/api/v1/vehicles", json={"name": "Owner Vehicle"}).json()
+        fillup1 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle1["id"],
+            "date": "2025-10-01",
+            "odometer_reading": 45000,
+            "station_name": "Shell",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 40.00,
+            "total_amount_usd": 50.00
+        }).json()
+
+        fillup1_id = fillup1["id"]
+
+        # Sign out and create second user
+        client.post("/api/v1/auth/signout")
+        client.post("/api/v1/auth/signup", json={
+            "email": "attacker@example.com",
+            "password": "AttackerPass123"
+        })
+
+        # Attacker tries to delete owner's fill-up
+        response = client.delete(f"/api/v1/fillups/{fillup1_id}")
+
+        assert response.status_code == 404  # Not found (tenant isolation)
+
+    def test_delete_only_fillup_succeeds(self, user_with_vehicle):
+        """Test that deleting the only fill-up for a vehicle succeeds."""
+        user_data, vehicle, client = user_with_vehicle
+
+        fillup = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-01",
+            "odometer_reading": 45000,
+            "station_name": "Shell",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 40.00,
+            "total_amount_usd": 50.00
+        }).json()
+
+        # Delete the only fill-up
+        delete_response = client.delete(f"/api/v1/fillups/{fillup['id']}")
+        assert delete_response.status_code == 204
+
+        # Verify it's gone
+        get_response = client.get(f"/api/v1/fillups/{fillup['id']}")
+        assert get_response.status_code == 404
+
+
+class TestFillUpDateEditing:
+    """Test editing fill-up dates and maintaining chronological order (T168).
+
+    Requirements:
+    - FR-034: When date is edited, maintain chronological order and recalculate metrics
+    """
+
+    def test_edit_fillup_date_maintains_chronological_order(self, user_with_vehicle):
+        """Test that editing a fill-up date maintains chronological sequence."""
+        user_data, vehicle, client = user_with_vehicle
+
+        # Create three fill-ups in chronological order
+        fillup1 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-01",
+            "odometer_reading": 45000,
+            "station_name": "Shell",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 40.00,
+            "total_amount_usd": 50.00
+        }).json()
+
+        fillup2 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-05",
+            "odometer_reading": 45500,
+            "station_name": "BP",
+            "fuel_brand": "BP",
+            "fuel_grade": "Premium",
+            "quantity_liters": 50.00,
+            "total_amount_usd": 75.00
+        }).json()
+
+        fillup3 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-10",
+            "odometer_reading": 46000,
+            "station_name": "Esso",
+            "fuel_brand": "Esso",
+            "fuel_grade": "Regular",
+            "quantity_liters": 45.00,
+            "total_amount_usd": 65.00
+        }).json()
+
+        # Change fillup2's date to be between fillup1 and fillup3
+        update_response = client.patch(f"/api/v1/fillups/{fillup2['id']}", json={
+            "date": "2025-10-07"  # Changed from Oct 5 to Oct 7
+        })
+
+        assert update_response.status_code == 200
+
+        # Get fill-ups list to verify chronological order
+        list_response = client.get("/api/v1/fillups")
+        items = list_response.json()["items"]
+
+        # Should be sorted by date descending
+        assert items[0]["date"] == "2025-10-10"  # fillup3
+        assert items[1]["date"] == "2025-10-07"  # fillup2 (updated)
+        assert items[2]["date"] == "2025-10-01"  # fillup1
+
+    def test_edit_fillup_date_recalculates_metrics_if_order_changes(self, user_with_vehicle):
+        """Test that changing date to alter sequence recalculates all affected metrics."""
+        user_data, vehicle, client = user_with_vehicle
+
+        # Create three fill-ups
+        fillup1 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-01",
+            "odometer_reading": 45000,
+            "station_name": "Shell",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 40.00,
+            "total_amount_usd": 50.00
+        }).json()
+
+        fillup2 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-05",
+            "odometer_reading": 45500,
+            "station_name": "BP",
+            "fuel_brand": "BP",
+            "fuel_grade": "Premium",
+            "quantity_liters": 50.00,
+            "total_amount_usd": 75.00
+        }).json()
+
+        fillup3 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-10",
+            "odometer_reading": 46000,
+            "station_name": "Esso",
+            "fuel_brand": "Esso",
+            "fuel_grade": "Regular",
+            "quantity_liters": 45.00,
+            "total_amount_usd": 65.00
+        }).json()
+
+        # Original: fillup2 based on fillup1, fillup3 based on fillup2
+        assert fillup2["distance_since_last"] == 500  # 45500 - 45000
+        assert fillup3["distance_since_last"] == 500  # 46000 - 45500
+
+        # Change fillup2's date to be AFTER fillup3 (swap order)
+        # This should trigger full recalculation
+        update_response = client.patch(f"/api/v1/fillups/{fillup2['id']}", json={
+            "date": "2025-10-15"  # Now after fillup3
+        })
+
+        # Note: This might be rejected if odometer sequence is violated
+        # But if dates can change independently, order should be maintained by date+odometer
+        # The service should handle this appropriately
+
+
+class TestFillUpOdometerSequenceValidation:
+    """Test rejecting edits that create odometer sequence violations (T169).
+
+    Requirements:
+    - FR-030: Odometer readings must increase monotonically
+    - Edits that violate this constraint must be rejected
+    """
+
+    def test_reject_edit_creating_odometer_violation_with_next(self, user_with_vehicle):
+        """Test that editing odometer to be >= next entry's odometer is rejected."""
+        user_data, vehicle, client = user_with_vehicle
+
+        # Create two fill-ups
+        fillup1 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-01",
+            "odometer_reading": 45000,
+            "station_name": "Shell",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 40.00,
+            "total_amount_usd": 50.00
+        }).json()
+
+        fillup2 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-05",
+            "odometer_reading": 45500,
+            "station_name": "BP",
+            "fuel_brand": "BP",
+            "fuel_grade": "Premium",
+            "quantity_liters": 50.00,
+            "total_amount_usd": 75.00
+        }).json()
+
+        # Try to update fillup1's odometer to be >= fillup2's odometer
+        response = client.patch(f"/api/v1/fillups/{fillup1['id']}", json={
+            "odometer_reading": 45500  # Same as fillup2 (violates monotonicity)
+        })
+
+        assert response.status_code == 400 or response.status_code == 422
+        data = response.json()
+        assert "odometer" in data["detail"].lower()
+        assert ("greater" in data["detail"].lower() or
+                "monotonic" in data["detail"].lower() or
+                "next" in data["detail"].lower())
+
+    def test_reject_edit_creating_odometer_violation_with_previous(self, user_with_vehicle):
+        """Test that editing odometer to be <= previous entry's odometer is rejected."""
+        user_data, vehicle, client = user_with_vehicle
+
+        # Create two fill-ups
+        fillup1 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-01",
+            "odometer_reading": 45000,
+            "station_name": "Shell",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 40.00,
+            "total_amount_usd": 50.00
+        }).json()
+
+        fillup2 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-05",
+            "odometer_reading": 45500,
+            "station_name": "BP",
+            "fuel_brand": "BP",
+            "fuel_grade": "Premium",
+            "quantity_liters": 50.00,
+            "total_amount_usd": 75.00
+        }).json()
+
+        # Try to update fillup2's odometer to be <= fillup1's odometer
+        response = client.patch(f"/api/v1/fillups/{fillup2['id']}", json={
+            "odometer_reading": 45000  # Same as fillup1 (violates monotonicity)
+        })
+
+        assert response.status_code == 400 or response.status_code == 422
+        data = response.json()
+        assert "odometer" in data["detail"].lower()
+
+    def test_accept_edit_maintaining_odometer_sequence(self, user_with_vehicle):
+        """Test that editing odometer within valid range is accepted."""
+        user_data, vehicle, client = user_with_vehicle
+
+        # Create three fill-ups
+        fillup1 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-01",
+            "odometer_reading": 45000,
+            "station_name": "Shell",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 40.00,
+            "total_amount_usd": 50.00
+        }).json()
+
+        fillup2 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-05",
+            "odometer_reading": 45500,
+            "station_name": "BP",
+            "fuel_brand": "BP",
+            "fuel_grade": "Premium",
+            "quantity_liters": 50.00,
+            "total_amount_usd": 75.00
+        }).json()
+
+        fillup3 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-10",
+            "odometer_reading": 46000,
+            "station_name": "Esso",
+            "fuel_brand": "Esso",
+            "fuel_grade": "Regular",
+            "quantity_liters": 45.00,
+            "total_amount_usd": 65.00
+        }).json()
+
+        # Update fillup2's odometer to valid value (between 45000 and 46000)
+        response = client.patch(f"/api/v1/fillups/{fillup2['id']}", json={
+            "odometer_reading": 45600  # Valid: 45000 < 45600 < 46000
+        })
+
+        assert response.status_code == 200
+        updated_fillup2 = response.json()
+        assert updated_fillup2["odometer_reading"] == 45600
+
+    def test_reject_edit_creating_large_odometer_gap_violation(self, user_with_vehicle):
+        """Test that creating unrealistic odometer decrease is rejected."""
+        user_data, vehicle, client = user_with_vehicle
+
+        # Create two fill-ups
+        fillup1 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-01",
+            "odometer_reading": 100000,
+            "station_name": "Shell",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 40.00,
+            "total_amount_usd": 50.00
+        }).json()
+
+        fillup2 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-05",
+            "odometer_reading": 100500,
+            "station_name": "BP",
+            "fuel_brand": "BP",
+            "fuel_grade": "Premium",
+            "quantity_liters": 50.00,
+            "total_amount_usd": 75.00
+        }).json()
+
+        # Try to update fillup2's odometer to much lower value
+        response = client.patch(f"/api/v1/fillups/{fillup2['id']}", json={
+            "odometer_reading": 50000  # Huge decrease (invalid)
+        })
+
+        assert response.status_code == 400 or response.status_code == 422

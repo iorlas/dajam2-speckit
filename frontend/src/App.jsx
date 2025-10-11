@@ -24,26 +24,44 @@ import { Vehicles } from './pages/Vehicles';
 import { History } from './pages/History';
 import { AddFillUp } from './pages/AddFillUp';
 
-// Placeholder components for future user stories
-const PlaceholderPage = ({ title }) => (
-  <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-    <div className="max-w-md w-full text-center bg-white rounded-lg shadow p-8">
-      <h1 className="text-3xl font-bold text-gray-800 mb-4">{title}</h1>
-      <p className="text-gray-600 mb-4">
-        Coming in future user stories
-      </p>
-      <p className="text-sm text-gray-500">
-        This page will be implemented in Phase 5+ (User Stories 3-9)
-      </p>
-    </div>
-  </div>
-);
+// Implemented pages (Phase 7 - User Story 5)
+import { BrandComparison } from './pages/BrandComparison';
 
-// Placeholder components for pages not yet implemented
-const EditFillUp = () => <PlaceholderPage title="Edit Fill-Up" />;
-const EditVehicle = () => <PlaceholderPage title="Edit Vehicle" />;
-const Settings = () => <PlaceholderPage title="Settings" />;
-const BrandComparison = () => <PlaceholderPage title="Brand Comparison" />;
+// Implemented pages (Phase 8 - User Story 6)
+import { EditVehicle } from './pages/EditVehicle';
+
+// Implemented pages (Phase 9 - User Story 7)
+import Settings from './pages/Settings';
+
+// Implemented pages (Phase 10 - User Story 8)
+import { EditFillUp } from './pages/EditFillUp';
+
+// Implemented pages (Phase 12 - Polish)
+import Terms from './pages/Terms';
+import Privacy from './pages/Privacy';
+
+// Landing page
+import { Landing } from './pages/Landing';
+import { useAuth } from './contexts/AuthContext';
+
+// Helper component to show Landing or Dashboard based on auth status
+function Home() {
+  const { isAuthenticated, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show Dashboard if authenticated, Landing if not
+  return isAuthenticated ? <Dashboard /> : <Landing />;
+}
 
 function App() {
   return (
@@ -51,20 +69,15 @@ function App() {
       <AuthProvider>
         <PreferencesProvider>
           <Routes>
+            {/* Landing/Dashboard - shows Landing for guests, Dashboard for authenticated */}
+            <Route path="/" element={<Home />} />
+            <Route path="/dashboard" element={<Navigate to="/" replace />} />
+
             {/* Public routes */}
             <Route path="/signin" element={<SignIn />} />
             <Route path="/signup" element={<SignUp />} />
 
             {/* Protected routes (require authentication) */}
-            <Route
-              path="/"
-              element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              }
-            />
-            <Route path="/dashboard" element={<Navigate to="/" replace />} />
             <Route
               path="/history"
               element={
@@ -121,6 +134,10 @@ function App() {
                 </ProtectedRoute>
               }
             />
+
+            {/* Public informational pages */}
+            <Route path="/terms" element={<Terms />} />
+            <Route path="/privacy" element={<Privacy />} />
 
             {/* Catch-all redirect to dashboard */}
             <Route path="*" element={<Navigate to="/" replace />} />

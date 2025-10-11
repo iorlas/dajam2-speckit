@@ -29,6 +29,7 @@ from src.services.fillup import FillUpService
 from src.services.calculations import calculate_metrics_for_fillup
 from src.schemas.fillup import (
     CreateFillUpRequest,
+    UpdateFillUpRequest,
     FillUpResponse,
     PaginatedFillUpsResponse,
     FillUpErrorResponse
@@ -306,3 +307,125 @@ async def get_fillup(
     })
 
     return FillUpResponse(**fillup_dict)
+
+
+@router.patch(
+    "/{fillup_id}",
+    response_model=FillUpResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Update fill-up entry",
+    description="Update fill-up with validation and automatic metric recalculation",
+    responses={
+        200: {"description": "Fill-up updated successfully"},
+        400: {"model": FillUpErrorResponse, "description": "Validation error (odometer sequence violation)"},
+        401: {"description": "Not authenticated"},
+        404: {"model": FillUpErrorResponse, "description": "Fill-up not found or not owned by user"},
+        422: {"description": "Invalid request payload"}
+    }
+)
+async def update_fillup(
+    fillup_id: int,
+    update_data: UpdateFillUpRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+) -> FillUpResponse:
+    """Update fill-up entry with validation and metric recalculation.
+
+    Args:
+        fillup_id: Fill-up ID to update
+        update_data: Fill-up update data (partial fields supported)
+        current_user: Authenticated user from session
+        db: Database session
+
+    Returns:
+        Updated FillUpResponse object with recalculated metrics
+
+    Raises:
+        HTTPException: 404 if fill-up not found or not owned by user
+        HTTPException: 400 for validation errors (odometer sequence violations)
+
+    Validation:
+        - Fill-up exists and is owned by user (tenant isolation)
+        - If odometer is updated: must maintain monotonic sequence with previous/next fill-ups
+        - If date is updated: chronological order is maintained
+        - All affected fill-ups (current and subsequent) have metrics recalculated
+
+    Note:
+        - User Story 8 (Phase 10): T172
+        - Partial updates supported (only specified fields are updated)
+        - Metrics are automatically recalculated after update
+    """
+    fillup = FillUpService.update(db, current_user, fillup_id, update_data)
+
+    # Recalculate metrics for updated fill-up
+    previous_fillup = FillUpService.get_previous_fillup(
+        db,
+        fillup.vehicle_id,
+        fillup.date,
+        fillup.odometer_reading
+    )
+
+    # Calculate metrics
+    fillup_data_dict = {
+        "odometer_reading": fillup.odometer_reading,
+        "quantity_liters": float(fillup.quantity_liters),
+        "total_amount_usd": float(fillup.total_amount_usd)
+    }
+    previous_fillup_dict = None
+    if previous_fillup:
+        previous_fillup_dict = {
+            "odometer_reading": previous_fillup.odometer_reading
+        }
+
+    metrics = calculate_metrics_for_fillup(fillup_data_dict, previous_fillup_dict)
+
+    # Convert to response model
+    fillup_dict = fillup.to_dict()
+    fillup_dict.update(metrics)
+
+    # Imperial conversions (placeholder for User Story 7)
+    fillup_dict.update({
+        "consumption_imperial": None,
+        "cost_per_mile": None
+    })
+
+    return FillUpResponse(**fillup_dict)
+
+
+@router.delete(
+    "/{fillup_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete fill-up entry",
+    description="Delete fill-up with automatic metric recalculation for subsequent entries",
+    responses={
+        204: {"description": "Fill-up deleted successfully (no content returned)"},
+        401: {"description": "Not authenticated"},
+        404: {"model": FillUpErrorResponse, "description": "Fill-up not found or not owned by user"}
+    }
+)
+async def delete_fillup(
+    fillup_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+) -> None:
+    """Delete fill-up entry with automatic metric recalculation.
+
+    Args:
+        fillup_id: Fill-up ID to delete
+        current_user: Authenticated user from session
+        db: Session: Database session
+
+    Returns:
+        None (204 No Content)
+
+    Raises:
+        HTTPException: 404 if fill-up not found or not owned by user
+
+    Note:
+        - User Story 8 (Phase 10): T173
+        - Tenant isolation enforced (user must own the vehicle)
+        - Subsequent fill-ups will have metrics recalculated automatically
+        - If deleting first fill-up, second becomes new baseline (no distance metrics)
+        - Returns 204 No Content on success (no response body)
+    """
+    FillUpService.delete(db, current_user, fillup_id)

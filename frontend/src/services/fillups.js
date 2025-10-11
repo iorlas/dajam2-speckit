@@ -65,7 +65,7 @@ export const getFillUp = async (id) => {
  * @returns {Promise<Object>} Updated fill-up with recalculated metrics
  */
 export const updateFillUp = async (id, fillupData) => {
-  const response = await api.put(`/fillups/${id}`, fillupData);
+  const response = await api.patch(`/fillups/${id}`, fillupData);
   return response.data;
 };
 

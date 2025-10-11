@@ -10,6 +10,7 @@ This module provides business logic for vehicle operations:
 All operations enforce tenant isolation - users can only access their own vehicles.
 """
 
+import logging
 from typing import List, Optional
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
@@ -17,6 +18,9 @@ from fastapi import HTTPException, status
 from src.models.vehicle import Vehicle
 from src.models.user import User
 from src.schemas.vehicle import CreateVehicleRequest, UpdateVehicleRequest
+
+# Setup logger
+logger = logging.getLogger(__name__)
 
 
 class VehicleService:
@@ -60,6 +64,10 @@ class VehicleService:
 
         except Exception as e:
             db.rollback()
+            logger.error(
+                f"Failed to create vehicle for user_id={user.id}: {str(e)}",
+                exc_info=True
+            )
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail="Failed to create vehicle. Please try again."
@@ -169,19 +177,24 @@ class VehicleService:
             raise
         except Exception as e:
             db.rollback()
+            logger.error(
+                f"Failed to update vehicle id={vehicle_id} for user_id={user.id}: {str(e)}",
+                exc_info=True
+            )
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail="Failed to update vehicle. Please try again."
             )
 
     @staticmethod
-    def delete(db: Session, user: User, vehicle_id: int) -> dict:
+    def delete(db: Session, user: User, vehicle_id: int, confirm: bool = False) -> dict:
         """Delete vehicle and cascade delete fill-ups with ownership check.
 
         Args:
             db: Database session
             user: Authenticated user
             vehicle_id: Vehicle ID to delete
+            confirm: Whether user has confirmed deletion (required if fill-ups exist)
 
         Returns:
             Dictionary with deletion summary:
@@ -190,19 +203,27 @@ class VehicleService:
 
         Raises:
             HTTPException: 404 if vehicle not found or not owned by user
+            HTTPException: 400 if confirmation required but not provided
             HTTPException: 500 for database errors
 
         Note:
             - Enforces tenant isolation
             - Cascade deletes all fill-ups associated with vehicle
-            - No confirmation required at service layer (handled at API/UI layer per FR-019a)
+            - Requires confirmation if vehicle has fill-ups (per FR-019a)
         """
         # Get vehicle with ownership check
         vehicle = VehicleService.get(db, user, vehicle_id)
 
         try:
-            # Count fill-ups before deletion (for response)
+            # Count fill-ups before deletion
             fillups_count = len(vehicle.fillups) if hasattr(vehicle, 'fillups') else 0
+
+            # Require confirmation if vehicle has fill-ups (per FR-019a)
+            if fillups_count > 0 and not confirm:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Vehicle has {fillups_count} fill-up(s). Deleting this vehicle will also delete all associated fill-ups. Add '?confirm=true' to confirm deletion."
+                )
 
             # Delete vehicle (cascade deletes fill-ups via ORM relationship)
             db.delete(vehicle)
@@ -213,8 +234,15 @@ class VehicleService:
                 "deleted_fillups_count": fillups_count
             }
 
+        except HTTPException:
+            db.rollback()
+            raise
         except Exception as e:
             db.rollback()
+            logger.error(
+                f"Failed to delete vehicle id={vehicle_id} for user_id={user.id}: {str(e)}",
+                exc_info=True
+            )
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail="Failed to delete vehicle. Please try again."

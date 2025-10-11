@@ -187,15 +187,17 @@ async def update_vehicle(
     response_model=DeleteVehicleResponse,
     status_code=status.HTTP_200_OK,
     summary="Delete vehicle",
-    description="Delete vehicle and cascade delete all fill-ups with ownership check",
+    description="Delete vehicle and cascade delete all fill-ups with ownership check. Requires confirm=true if vehicle has fill-ups.",
     responses={
         200: {"description": "Vehicle deleted successfully"},
+        400: {"model": VehicleErrorResponse, "description": "Confirmation required (vehicle has fill-ups)"},
         401: {"description": "Not authenticated"},
         404: {"model": VehicleErrorResponse, "description": "Vehicle not found or not owned by user"}
     }
 )
 async def delete_vehicle(
     vehicle_id: int,
+    confirm: bool = False,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ) -> DeleteVehicleResponse:
@@ -203,6 +205,7 @@ async def delete_vehicle(
 
     Args:
         vehicle_id: Vehicle ID to delete
+        confirm: Whether user has confirmed deletion (required if vehicle has fill-ups)
         current_user: Authenticated user from session
         db: Database session
 
@@ -211,14 +214,15 @@ async def delete_vehicle(
 
     Raises:
         HTTPException: 404 if vehicle not found or not owned by user
+        HTTPException: 400 if confirmation required but not provided
 
     Note:
         - Enforces tenant isolation
         - Cascade deletes all fill-ups associated with vehicle
-        - Frontend should show confirmation dialog before calling this endpoint (FR-019a)
+        - Requires confirm=true query parameter if vehicle has fill-ups (FR-019a)
         - Returns count of deleted fill-ups for user information
     """
-    result = VehicleService.delete(db, current_user, vehicle_id)
+    result = VehicleService.delete(db, current_user, vehicle_id, confirm)
     return DeleteVehicleResponse(
         message="Vehicle deleted successfully",
         deleted_vehicle_id=result["deleted_vehicle_id"],

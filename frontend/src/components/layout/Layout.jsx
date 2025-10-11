@@ -167,9 +167,19 @@ const Layout = ({ children }) => {
       {/* Footer */}
       <footer className="bg-white border-t border-gray-200 mt-auto">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <p className="text-center text-sm text-gray-500">
-            Fuel Tracker MVP - Phase 4 Complete ✅ (User Story 2: Record Fill-Ups)
-          </p>
+          <div className="flex flex-col sm:flex-row justify-between items-center text-sm text-gray-500">
+            <p className="mb-2 sm:mb-0">
+              © {new Date().getFullYear()} Fuel Tracker. All rights reserved.
+            </p>
+            <div className="flex space-x-4">
+              <Link to="/privacy" className="hover:text-gray-700">
+                Privacy Policy
+              </Link>
+              <Link to="/terms" className="hover:text-gray-700">
+                Terms of Service
+              </Link>
+            </div>
+          </div>
         </div>
       </footer>
     </div>

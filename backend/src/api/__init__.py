@@ -12,7 +12,7 @@ from src.config import settings
 api_router = APIRouter(prefix=settings.API_V1_PREFIX)
 
 # Import and include individual route routers
-from src.api import auth, vehicles, fillups, stats
+from src.api import auth, vehicles, fillups, stats, users
 
 # User Story 1: Authentication and Vehicles
 api_router.include_router(auth.router, prefix="/auth", tags=["Authentication"])
@@ -25,8 +25,7 @@ api_router.include_router(fillups.router, prefix="/fillups", tags=["Fill-ups"])
 # Note: stats.router already has prefix="/statistics", so don't add it again
 api_router.include_router(stats.router, tags=["Statistics"])
 
-# Additional routers will be added as they are implemented:
-# from api import users
-# api_router.include_router(users.router, prefix="/users", tags=["Users"])
+# User Story 7: User Preferences
+api_router.include_router(users.router, prefix="/users", tags=["Users"])
 
 __all__ = ["api_router"]

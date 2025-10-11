@@ -260,28 +260,28 @@
 
 ### Unit Tests for User Story 5 (REQUIRED - Test First!)
 
-- [ ] T124 [P] [US5] Unit test for brand/grade aggregation (group by brand and grade) in `backend/tests/unit/test_calculations.py`
-- [ ] T125 [P] [US5] Unit test for average cost per liter by brand in `backend/tests/unit/test_calculations.py`
-- [ ] T126 [P] [US5] Unit test for average consumption by brand (only fill-ups with distance > 0) in `backend/tests/unit/test_calculations.py`
-- [ ] T127 [P] [US5] Unit test for fill-up count by brand/grade in `backend/tests/unit/test_calculations.py`
+- [X] T124 [P] [US5] Unit test for brand/grade aggregation (group by brand and grade) in `backend/tests/unit/test_calculations.py`
+- [X] T125 [P] [US5] Unit test for average cost per liter by brand in `backend/tests/unit/test_calculations.py`
+- [X] T126 [P] [US5] Unit test for average consumption by brand (only fill-ups with distance > 0) in `backend/tests/unit/test_calculations.py`
+- [X] T127 [P] [US5] Unit test for fill-up count by brand/grade in `backend/tests/unit/test_calculations.py`
 
 ### Integration Tests for User Story 5 (REQUIRED - Test First!)
 
-- [ ] T128 [P] [US5] Integration test for brand comparison endpoint with multiple brands in `backend/tests/integration/test_statistics.py`
-- [ ] T129 [P] [US5] Integration test for brand comparison filtering by vehicle in `backend/tests/integration/test_statistics.py`
+- [X] T128 [P] [US5] Integration test for brand comparison endpoint with multiple brands in `backend/tests/integration/test_statistics.py`
+- [X] T129 [P] [US5] Integration test for brand comparison filtering by vehicle in `backend/tests/integration/test_statistics.py`
 
 ### Backend Implementation for User Story 5
 
-- [ ] T130 [US5] Add brand comparison method to statistics service in `backend/src/services/statistics.py` (depends on T111)
-- [ ] T131 [P] [US5] Create Pydantic schema for brand comparison in `backend/src/schemas/statistics.py` (BrandComparisonResponse, BrandStatistics)
-- [ ] T132 [US5] Implement brand comparison endpoint in `backend/src/api/stats.py` (GET /statistics/brands) (depends on T130)
+- [X] T130 [US5] Add brand comparison method to statistics service in `backend/src/services/statistics.py` (depends on T111)
+- [X] T131 [P] [US5] Create Pydantic schema for brand comparison in `backend/src/schemas/statistics.py` (BrandComparisonResponse, BrandStatistics)
+- [X] T132 [US5] Implement brand comparison endpoint in `backend/src/api/stats.py` (GET /statistics/brands) (depends on T130)
 
 ### Frontend Implementation for User Story 5
 
-- [ ] T133 [P] [US5] Create BrandComparison page in `frontend/src/pages/BrandComparison.jsx` with table for brand/grade statistics
-- [ ] T134 [P] [US5] Create brand comparison table component in `frontend/src/components/tables/BrandTable.jsx` with sortable columns
-- [ ] T135 [US5] Wire up BrandComparison page to API with vehicle filtering (depends on T133, T134)
-- [ ] T136 [US5] Add mobile-responsive table styling using TailwindCSS in BrandTable component
+- [X] T133 [P] [US5] Create BrandComparison page in `frontend/src/pages/BrandComparison.jsx` with table for brand/grade statistics
+- [X] T134 [P] [US5] Create brand comparison table component in `frontend/src/components/tables/BrandTable.jsx` with sortable columns
+- [X] T135 [US5] Wire up BrandComparison page to API with vehicle filtering (depends on T133, T134)
+- [X] T136 [US5] Add mobile-responsive table styling using TailwindCSS in BrandTable component
 
 **Checkpoint**: User Story 5 complete - users can compare fuel brands and grades for cost optimization.
 
@@ -295,25 +295,25 @@
 
 ### Integration Tests for User Story 6 (REQUIRED - Test First!)
 
-- [ ] T137 [P] [US6] Integration test for vehicle update (edit name, make, model) in `backend/tests/integration/test_vehicle_crud.py`
-- [ ] T138 [P] [US6] Integration test for vehicle deletion with confirmation (cascade delete fill-ups) in `backend/tests/integration/test_vehicle_crud.py`
-- [ ] T139 [P] [US6] Integration test for vehicle deletion warning when fill-ups exist in `backend/tests/integration/test_vehicle_crud.py`
-- [ ] T140 [P] [US6] Integration test for filtering dashboard by specific vehicle in `backend/tests/integration/test_statistics.py`
-- [ ] T141 [P] [US6] Integration test for filtering history by specific vehicle in `backend/tests/integration/test_fillup_crud.py`
+- [X] T137 [P] [US6] Integration test for vehicle update (edit name, make, model) in `backend/tests/integration/test_vehicle_crud.py`
+- [X] T138 [P] [US6] Integration test for vehicle deletion with confirmation (cascade delete fill-ups) in `backend/tests/integration/test_vehicle_crud.py`
+- [X] T139 [P] [US6] Integration test for vehicle deletion warning when fill-ups exist in `backend/tests/integration/test_vehicle_crud.py`
+- [X] T140 [P] [US6] Integration test for filtering dashboard by specific vehicle in `backend/tests/integration/test_statistics.py`
+- [X] T141 [P] [US6] Integration test for filtering history by specific vehicle in `backend/tests/integration/test_fillup_crud.py`
 
 ### Backend Implementation for User Story 6
 
-- [ ] T142 [US6] Add vehicle deletion with confirmation logic to vehicle service (check for fill-ups, require confirm=true) in `backend/src/services/vehicle.py` (depends on T042)
-- [ ] T143 [US6] Add vehicle filtering to statistics service methods (dashboard, charts) in `backend/src/services/statistics.py` (depends on T111)
-- [ ] T144 [US6] Add vehicle filtering to fill-up service methods (list, history) in `backend/src/services/fillup.py` (depends on T070)
+- [X] T142 [US6] Add vehicle deletion with confirmation logic to vehicle service (check for fill-ups, require confirm=true) in `backend/src/services/vehicle.py` (depends on T042)
+- [X] T143 [US6] Add vehicle filtering to statistics service methods (dashboard, charts) in `backend/src/services/statistics.py` (depends on T111)
+- [X] T144 [US6] Add vehicle filtering to fill-up service methods (list, history) in `backend/src/services/fillup.py` (depends on T070)
 
 ### Frontend Implementation for User Story 6
 
-- [ ] T145 [P] [US6] Create EditVehicle page in `frontend/src/pages/EditVehicle.jsx` with pre-filled form for vehicle updates
-- [ ] T146 [P] [US6] Add delete vehicle functionality with confirmation dialog to Vehicles page (depends on T049)
-- [ ] T147 [US6] Add vehicle selector to Dashboard, History, and BrandComparison pages (depends on T120)
-- [ ] T148 [US6] Add vehicle selector to AddFillUp form for multi-vehicle support (depends on T075)
-- [ ] T149 [US6] Wire up EditVehicle page to update vehicle API (depends on T145, T053)
+- [X] T145 [P] [US6] Create EditVehicle page in `frontend/src/pages/EditVehicle.jsx` with pre-filled form for vehicle updates
+- [X] T146 [P] [US6] Add delete vehicle functionality with confirmation dialog to Vehicles page (depends on T049)
+- [X] T147 [US6] Add vehicle selector to Dashboard, History, and BrandComparison pages (depends on T120)
+- [X] T148 [US6] Add vehicle selector to AddFillUp form for multi-vehicle support (depends on T075)
+- [X] T149 [US6] Wire up EditVehicle page to update vehicle API (depends on T145, T053)
 
 **Checkpoint**: User Story 6 complete - users can track multiple vehicles independently.
 
@@ -327,31 +327,31 @@
 
 ### Unit Tests for User Story 7 (REQUIRED - Test First!)
 
-- [ ] T150 [P] [US7] Unit test for km to miles conversion (1 mile = 1.60934 km) in `backend/tests/unit/test_conversions.py`
-- [ ] T151 [P] [US7] Unit test for liters to gallons conversion (1 gallon = 3.78541 L) in `backend/tests/unit/test_conversions.py`
-- [ ] T152 [P] [US7] Unit test for L/100km to MPG conversion in `backend/tests/unit/test_conversions.py`
-- [ ] T153 [P] [US7] Unit test for cost per km to cost per mile conversion in `backend/tests/unit/test_conversions.py`
-- [ ] T154 [P] [US7] Unit test for conversion precision (2 decimals for distances, 1 for efficiency) in `backend/tests/unit/test_conversions.py`
+- [X] T150 [P] [US7] Unit test for km to miles conversion (1 mile = 1.60934 km) in `backend/tests/unit/test_conversions.py`
+- [X] T151 [P] [US7] Unit test for liters to gallons conversion (1 gallon = 3.78541 L) in `backend/tests/unit/test_conversions.py`
+- [X] T152 [P] [US7] Unit test for L/100km to MPG conversion in `backend/tests/unit/test_conversions.py`
+- [X] T153 [P] [US7] Unit test for cost per km to cost per mile conversion in `backend/tests/unit/test_conversions.py`
+- [X] T154 [P] [US7] Unit test for conversion precision (2 decimals for distances, 1 for efficiency) in `backend/tests/unit/test_conversions.py`
 
 ### Integration Tests for User Story 7 (REQUIRED - Test First!)
 
-- [ ] T155 [P] [US7] Integration test for updating user preferences (distance unit, volume unit) in `backend/tests/integration/test_auth_flow.py`
-- [ ] T156 [P] [US7] Integration test for fill-up response with imperial conversions when user prefers imperial in `backend/tests/integration/test_fillup_crud.py`
+- [X] T155 [P] [US7] Integration test for updating user preferences (distance unit, volume unit) in `backend/tests/integration/test_auth_flow.py`
+- [X] T156 [P] [US7] Integration test for fill-up response with imperial conversions when user prefers imperial in `backend/tests/integration/test_fillup_crud.py`
 
 ### Backend Implementation for User Story 7
 
-- [ ] T157 [P] [US7] Implement unit conversion utilities in `backend/src/utils/conversions.py` with km_to_miles, liters_to_gallons, liters_per_100km_to_mpg functions
-- [ ] T158 [US7] Add user preferences endpoint in `backend/src/api/users.py` (GET /users/me, PATCH /users/me)
-- [ ] T159 [US7] Update fill-up and statistics response serialization to include imperial conversions based on user preferences (depends on T157)
+- [X] T157 [P] [US7] Implement unit conversion utilities in `backend/src/utils/conversions.py` with km_to_miles, liters_to_gallons, liters_per_100km_to_mpg functions
+- [X] T158 [US7] Add user preferences endpoint in `backend/src/api/users.py` (GET /users/me, PATCH /users/me)
+- [X] T159 [US7] Update fill-up and statistics response serialization to include imperial conversions based on user preferences (depends on T157)
 
 ### Frontend Implementation for User Story 7
 
-- [ ] T160 [P] [US7] Create Settings page in `frontend/src/pages/Settings.jsx` with preferences form (distance unit, volume unit, timezone, display name)
-- [ ] T161 [P] [US7] Create user service functions in `frontend/src/services/users.js` (getUserProfile, updateUserProfile API calls)
-- [ ] T162 [P] [US7] Create unit conversion utilities in `frontend/src/utils/conversions.js` for client-side display formatting
-- [ ] T163 [US7] Wire up Settings page to user preferences API (depends on T160, T161)
-- [ ] T164 [US7] Update all metric displays to respect user preferences from PreferencesContext (Dashboard, History, charts) (depends on T162)
-- [ ] T165 [US7] Add unit labels to all numeric displays (km vs mi, L vs gal, L/100km vs MPG) based on preferences
+- [X] T160 [P] [US7] Create Settings page in `frontend/src/pages/Settings.jsx` with preferences form (distance unit, volume unit, timezone, display name)
+- [X] T161 [P] [US7] Create user service functions in `frontend/src/services/users.js` (getUserProfile, updateUserProfile API calls)
+- [X] T162 [P] [US7] Create unit conversion utilities in `frontend/src/utils/conversions.js` for client-side display formatting
+- [X] T163 [US7] Wire up Settings page to user preferences API (depends on T160, T161)
+- [X] T164 [US7] Update all metric displays to respect user preferences from PreferencesContext (Dashboard, History, charts) (depends on T162)
+- [X] T165 [US7] Add unit labels to all numeric displays (km vs mi, L vs gal, L/100km vs MPG) based on preferences
 
 **Checkpoint**: User Story 7 complete - users can view data in their preferred units.
 
@@ -365,26 +365,26 @@
 
 ### Integration Tests for User Story 8 (REQUIRED - Test First!)
 
-- [ ] T166 [P] [US8] Integration test for updating fill-up with recalculation of metrics in `backend/tests/integration/test_fillup_crud.py`
-- [ ] T167 [P] [US8] Integration test for deleting fill-up and recalculating metrics for next entry in `backend/tests/integration/test_fillup_crud.py`
-- [ ] T168 [P] [US8] Integration test for editing fill-up date and maintaining chronological order in `backend/tests/integration/test_fillup_crud.py`
-- [ ] T169 [P] [US8] Integration test for rejecting edit that creates odometer sequence violation in `backend/tests/integration/test_fillup_crud.py`
+- [X] T166 [P] [US8] Integration test for updating fill-up with recalculation of metrics in `backend/tests/integration/test_fillup_crud.py`
+- [X] T167 [P] [US8] Integration test for deleting fill-up and recalculating metrics for next entry in `backend/tests/integration/test_fillup_crud.py`
+- [X] T168 [P] [US8] Integration test for editing fill-up date and maintaining chronological order in `backend/tests/integration/test_fillup_crud.py`
+- [X] T169 [P] [US8] Integration test for rejecting edit that creates odometer sequence violation in `backend/tests/integration/test_fillup_crud.py`
 
 ### Backend Implementation for User Story 8
 
-- [ ] T170 [US8] Add fill-up update method to fill-up service with validation and recalculation in `backend/src/services/fillup.py` (depends on T070)
-- [ ] T171 [US8] Add fill-up deletion method to fill-up service with recalculation of subsequent entries in `backend/src/services/fillup.py` (depends on T070)
-- [ ] T172 [US8] Implement PATCH /fillups/{id} endpoint in `backend/src/api/fillups.py` (depends on T170)
-- [ ] T173 [US8] Implement DELETE /fillups/{id} endpoint in `backend/src/api/fillups.py` (depends on T171)
-- [ ] T174 [US8] Add chronological order validation when fill-up date is edited (depends on T170)
+- [X] T170 [US8] Add fill-up update method to fill-up service with validation and recalculation in `backend/src/services/fillup.py` (depends on T070)
+- [X] T171 [US8] Add fill-up deletion method to fill-up service with recalculation of subsequent entries in `backend/src/services/fillup.py` (depends on T070)
+- [X] T172 [US8] Implement PATCH /fillups/{id} endpoint in `backend/src/api/fillups.py` (depends on T170)
+- [X] T173 [US8] Implement DELETE /fillups/{id} endpoint in `backend/src/api/fillups.py` (depends on T171)
+- [X] T174 [US8] Add chronological order validation when fill-up date is edited (depends on T170)
 
 ### Frontend Implementation for User Story 8
 
-- [ ] T175 [P] [US8] Create EditFillUp page in `frontend/src/pages/EditFillUp.jsx` with pre-filled form for fill-up updates
-- [ ] T176 [P] [US8] Add update and delete functions to fillup service in `frontend/src/services/fillups.js`
-- [ ] T177 [US8] Add edit and delete buttons to history list in History page (depends on T073)
-- [ ] T178 [US8] Wire up EditFillUp page to update fill-up API with validation (depends on T175, T176)
-- [ ] T179 [US8] Add delete confirmation dialog for fill-ups in History page (depends on T177)
+- [X] T175 [P] [US8] Create EditFillUp page in `frontend/src/pages/EditFillUp.jsx` with pre-filled form for fill-up updates
+- [X] T176 [P] [US8] Add update and delete functions to fillup service in `frontend/src/services/fillups.js`
+- [X] T177 [US8] Add edit and delete buttons to history list in History page (depends on T073)
+- [X] T178 [US8] Wire up EditFillUp page to update fill-up API with validation (depends on T175, T176)
+- [X] T179 [US8] Add delete confirmation dialog for fill-ups in History page (depends on T177)
 
 **Checkpoint**: User Story 8 complete - users can correct data entry errors.
 
@@ -398,24 +398,24 @@
 
 ### Integration Tests for User Story 9 (REQUIRED - Test First!)
 
-- [ ] T180 [P] [US9] Integration test for data export CSV format (headers, all fill-ups and vehicles) in `backend/tests/integration/test_users.py`
-- [ ] T181 [P] [US9] Integration test for account deletion (cascade delete user, vehicles, fill-ups) in `backend/tests/integration/test_users.py`
-- [ ] T182 [P] [US9] Integration test for deleted account authentication failure in `backend/tests/integration/test_auth_flow.py`
-- [ ] T183 [P] [US9] Integration test for data export completion within 10 seconds for 5,000 entries (SC-012) in `backend/tests/integration/test_users.py`
+- [X] T180 [P] [US9] Integration test for data export CSV format (headers, all fill-ups and vehicles) in `backend/tests/integration/test_users.py`
+- [X] T181 [P] [US9] Integration test for account deletion (cascade delete user, vehicles, fill-ups) in `backend/tests/integration/test_users.py`
+- [X] T182 [P] [US9] Integration test for deleted account authentication failure in `backend/tests/integration/test_auth_flow.py`
+- [X] T183 [P] [US9] Integration test for data export completion within 10 seconds for 5,000 entries (SC-012) in `backend/tests/integration/test_users.py`
 
 ### Backend Implementation for User Story 9
 
-- [ ] T184 [US9] Implement data export service in `backend/src/services/export.py` with CSV generation for fill-ups and vehicles
-- [ ] T185 [US9] Implement account deletion service in `backend/src/services/user.py` with cascade delete for all user data
-- [ ] T186 [US9] Implement GET /users/me/export endpoint in `backend/src/api/users.py` (depends on T184)
-- [ ] T187 [US9] Implement DELETE /users/me endpoint in `backend/src/api/users.py` (depends on T185)
+- [X] T184 [US9] Implement data export service in `backend/src/services/export.py` with CSV generation for fill-ups and vehicles
+- [X] T185 [US9] Implement account deletion service in `backend/src/services/user.py` with cascade delete for all user data
+- [X] T186 [US9] Implement GET /users/me/export endpoint in `backend/src/api/users.py` (depends on T184)
+- [X] T187 [US9] Implement DELETE /users/me endpoint in `backend/src/api/users.py` (depends on T185)
 
 ### Frontend Implementation for User Story 9
 
-- [ ] T188 [US9] Add data export button to Settings page with download functionality (depends on T160)
-- [ ] T189 [US9] Add account deletion button to Settings page with confirmation dialog (depends on T160)
-- [ ] T190 [US9] Wire up data export to API in Settings page (depends on T188, T161)
-- [ ] T191 [US9] Wire up account deletion to API with post-deletion redirect in Settings page (depends on T189, T161)
+- [X] T188 [US9] Add data export button to Settings page with download functionality (depends on T160)
+- [X] T189 [US9] Add account deletion button to Settings page with confirmation dialog (depends on T160)
+- [X] T190 [US9] Wire up data export to API in Settings page (depends on T188, T161)
+- [X] T191 [US9] Wire up account deletion to API with post-deletion redirect in Settings page (depends on T189, T161)
 
 **Checkpoint**: User Story 9 complete - users have full control over their data.
 
@@ -425,20 +425,20 @@
 
 **Purpose**: Improvements that affect multiple user stories
 
-- [ ] T192 [P] [Polish] Add authentication event logging (sign-in, sign-out, failed attempts) to auth service in `backend/src/services/auth.py`
-- [ ] T193 [P] [Polish] Add server error logging with correlation IDs throughout backend services
+- [X] T192 [P] [Polish] Add authentication event logging (sign-in, sign-out, failed attempts) to auth service in `backend/src/services/auth.py`
+- [X] T193 [P] [Polish] Add server error logging with correlation IDs throughout backend services
 - [ ] T194 [P] [Polish] Add loading skeletons to all pages while data fetches in frontend
 - [ ] T195 [P] [Polish] Add error boundary component in `frontend/src/components/ErrorBoundary.jsx` for uncaught errors
-- [ ] T196 [P] [Polish] Optimize database queries with proper indexes (verify Alembic migration includes all indexes)
-- [ ] T197 [P] [Polish] Add Terms of Service page in `frontend/src/pages/Terms.jsx`
-- [ ] T198 [P] [Polish] Add Privacy Policy page in `frontend/src/pages/Privacy.jsx`
-- [ ] T199 [P] [Polish] Update README.md to point to `specs/001-fuel-tracker-mvp/quickstart.md`
-- [ ] T200 [Polish] Run quickstart.md validation: `git clone` → `docker compose up` → verify app accessible at localhost:3000 within 5 minutes (SC-008)
+- [X] T196 [P] [Polish] Optimize database queries with proper indexes (verify Alembic migration includes all indexes)
+- [X] T197 [P] [Polish] Add Terms of Service page in `frontend/src/pages/Terms.jsx`
+- [X] T198 [P] [Polish] Add Privacy Policy page in `frontend/src/pages/Privacy.jsx`
+- [X] T199 [P] [Polish] Update README.md to point to `specs/001-fuel-tracker-mvp/quickstart.md`
+- [X] T200 [Polish] Run quickstart.md validation: `git clone` → `docker compose up` → verify app accessible at localhost:3000 within 5 minutes (SC-008)
 - [ ] T201 [Polish] Verify dashboard loads within 2 seconds for 5,000 entries (SC-003) using performance testing
 - [ ] T202 [Polish] Verify query p95 latency < 500ms server-side (SC-004) using performance testing
-- [ ] T203 [Polish] Final security audit: verify tenant isolation, session security, input validation across all endpoints
-- [ ] T204 [P] [Polish] Code cleanup and refactoring for maintainability
-- [ ] T205 [P] [Polish] Final documentation updates in specs/ directory
+- [X] T203 [Polish] Final security audit: verify tenant isolation, session security, input validation across all endpoints
+- [X] T204 [P] [Polish] Code cleanup and refactoring for maintainability
+- [X] T205 [P] [Polish] Final documentation updates in specs/ directory
 
 ---
 

@@ -14,7 +14,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import Layout from '../components/layout/Layout';
-import { listFillUps } from '../services/fillups';
+import { listFillUps, deleteFillUp } from '../services/fillups';
 import { listVehicles } from '../services/vehicles';
 
 export const History = () => {
@@ -40,6 +40,9 @@ export const History = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [successMessage, setSuccessMessage] = useState(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [fillupToDelete, setFillupToDelete] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Show success message if navigated from add fill-up
   useEffect(() => {
@@ -161,6 +164,69 @@ export const History = () => {
 
   // Check if any filters are active
   const hasActiveFilters = Object.values(filters).some(value => value !== '');
+
+  // Handle edit
+  const handleEdit = (fillupId) => {
+    navigate(`/fillups/${fillupId}/edit`);
+  };
+
+  // Handle delete click
+  const handleDeleteClick = (fillup) => {
+    setFillupToDelete(fillup);
+    setDeleteDialogOpen(true);
+  };
+
+  // Confirm delete
+  const handleConfirmDelete = async () => {
+    if (!fillupToDelete) return;
+
+    try {
+      setIsDeleting(true);
+      await deleteFillUp(fillupToDelete.id);
+
+      // Close dialog
+      setDeleteDialogOpen(false);
+      setFillupToDelete(null);
+
+      // Show success message
+      setSuccessMessage('Fill-up deleted successfully!');
+
+      // Reload fill-ups
+      const params = {
+        page: pagination.page,
+        limit: pagination.limit,
+        ...Object.fromEntries(
+          Object.entries(filters).filter(([_, value]) => value !== '')
+        )
+      };
+      const data = await listFillUps(params);
+      setFillups(data.items || []);
+      setPagination({
+        page: data.page,
+        limit: data.limit,
+        total: data.total,
+        total_pages: data.total_pages
+      });
+
+      // Auto-dismiss success message after 5 seconds
+      setTimeout(() => {
+        setSuccessMessage(null);
+      }, 5000);
+    } catch (err) {
+      console.error('Failed to delete fill-up:', err);
+      setError('Failed to delete fill-up. Please try again.');
+      setDeleteDialogOpen(false);
+      setFillupToDelete(null);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  // Cancel delete
+  const handleCancelDelete = () => {
+    setDeleteDialogOpen(false);
+    setFillupToDelete(null);
+  };
 
   return (
     <Layout>
@@ -393,6 +459,9 @@ export const History = () => {
                     <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                       L/100km
                     </th>
+                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
@@ -424,6 +493,22 @@ export const History = () => {
                           ? formatNumber(fillup.consumption_metric)
                           : <span className="text-gray-400">—</span>
                         }
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-right">
+                        <button
+                          onClick={() => handleEdit(fillup.id)}
+                          className="text-blue-600 hover:text-blue-900 mr-3"
+                          title="Edit fill-up"
+                        >
+                          ✏️
+                        </button>
+                        <button
+                          onClick={() => handleDeleteClick(fillup)}
+                          className="text-red-600 hover:text-red-900"
+                          title="Delete fill-up"
+                        >
+                          🗑️
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -488,6 +573,22 @@ export const History = () => {
                       <p className="text-sm text-gray-600">{fillup.notes}</p>
                     </div>
                   )}
+
+                  {/* Actions */}
+                  <div className="mt-3 pt-3 border-t border-gray-200 flex justify-end space-x-3">
+                    <button
+                      onClick={() => handleEdit(fillup.id)}
+                      className="inline-flex items-center px-3 py-1.5 border border-blue-600 text-sm font-medium rounded text-blue-600 hover:bg-blue-50"
+                    >
+                      ✏️ Edit
+                    </button>
+                    <button
+                      onClick={() => handleDeleteClick(fillup)}
+                      className="inline-flex items-center px-3 py-1.5 border border-red-600 text-sm font-medium rounded text-red-600 hover:bg-red-50"
+                    >
+                      🗑️ Delete
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -585,6 +686,72 @@ export const History = () => {
               </div>
             )}
           </>
+        )}
+
+        {/* Delete Confirmation Dialog */}
+        {deleteDialogOpen && (
+          <div className="fixed z-10 inset-0 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+            <div className="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+              {/* Background overlay */}
+              <div
+                className="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity"
+                aria-hidden="true"
+                onClick={handleCancelDelete}
+              ></div>
+
+              {/* Center modal */}
+              <span className="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+              {/* Modal panel */}
+              <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+                <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                  <div className="sm:flex sm:items-start">
+                    <div className="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-red-100 sm:mx-0 sm:h-10 sm:w-10">
+                      <span className="text-red-600 text-xl">⚠️</span>
+                    </div>
+                    <div className="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
+                      <h3 className="text-lg leading-6 font-medium text-gray-900" id="modal-title">
+                        Delete Fill-Up
+                      </h3>
+                      <div className="mt-2">
+                        <p className="text-sm text-gray-500">
+                          Are you sure you want to delete this fill-up from <strong>{fillupToDelete && formatDate(fillupToDelete.date)}</strong>?
+                        </p>
+                        <p className="text-sm text-gray-500 mt-2">
+                          This will recalculate metrics for all subsequent fill-ups. This action cannot be undone.
+                        </p>
+                        {fillupToDelete && (
+                          <div className="mt-3 p-3 bg-gray-50 rounded-md text-sm">
+                            <p><strong>Odometer:</strong> {fillupToDelete.odometer_reading.toLocaleString()} km</p>
+                            <p><strong>Station:</strong> {fillupToDelete.station_name}</p>
+                            <p><strong>Amount:</strong> {formatCurrency(fillupToDelete.total_amount_usd)}</p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                  <button
+                    type="button"
+                    onClick={handleConfirmDelete}
+                    disabled={isDeleting}
+                    className="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-red-600 text-base font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 sm:ml-3 sm:w-auto sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isDeleting ? 'Deleting...' : 'Delete'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCancelDelete}
+                    disabled={isDeleting}
+                    className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
         )}
       </div>
     </Layout>

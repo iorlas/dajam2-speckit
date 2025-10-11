@@ -777,3 +777,299 @@ class TestFilterByDateRange:
 
         filtered = filter_fillups_by_date_range(fillups, period='last_30_days')
         assert len(filtered) == 0
+
+
+# ============================================================================
+# Phase 7 (User Story 5) - Brand/Grade Comparison Tests
+# ============================================================================
+
+
+class TestBrandGradeAggregation:
+    """T124: Unit test for brand/grade aggregation (group by brand and grade)"""
+
+    def test_aggregate_by_brand_and_grade(self):
+        """Test grouping fill-ups by brand and grade"""
+        fillups = [
+            {'fuel_brand': 'Shell', 'fuel_grade': 'Regular', 'unit_price': 1.50, 'consumption_metric': 8.0, 'distance_since_last': 500},
+            {'fuel_brand': 'Shell', 'fuel_grade': 'Regular', 'unit_price': 1.52, 'consumption_metric': 8.2, 'distance_since_last': 480},
+            {'fuel_brand': 'Shell', 'fuel_grade': 'Premium', 'unit_price': 1.70, 'consumption_metric': 7.8, 'distance_since_last': 520},
+            {'fuel_brand': 'BP', 'fuel_grade': 'Regular', 'unit_price': 1.48, 'consumption_metric': 8.5, 'distance_since_last': 450},
+        ]
+
+        try:
+            from src.services.calculations import aggregate_by_brand_and_grade
+        except ImportError:
+            pytest.skip("Function not implemented yet")
+
+        aggregated = aggregate_by_brand_and_grade(fillups)
+
+        # Should have 3 unique brand/grade combinations
+        assert len(aggregated) == 3
+
+        # Check that each combination is present
+        brand_grade_keys = [(item['fuel_brand'], item['fuel_grade']) for item in aggregated]
+        assert ('Shell', 'Regular') in brand_grade_keys
+        assert ('Shell', 'Premium') in brand_grade_keys
+        assert ('BP', 'Regular') in brand_grade_keys
+
+    def test_aggregate_single_brand_multiple_grades(self):
+        """Test aggregation with single brand but multiple grades"""
+        fillups = [
+            {'fuel_brand': 'Shell', 'fuel_grade': 'Regular', 'unit_price': 1.50},
+            {'fuel_brand': 'Shell', 'fuel_grade': 'Premium', 'unit_price': 1.70},
+            {'fuel_brand': 'Shell', 'fuel_grade': 'Diesel', 'unit_price': 1.60},
+        ]
+
+        try:
+            from src.services.calculations import aggregate_by_brand_and_grade
+        except ImportError:
+            pytest.skip("Function not implemented yet")
+
+        aggregated = aggregate_by_brand_and_grade(fillups)
+
+        # Should have 3 unique combinations (same brand, different grades)
+        assert len(aggregated) == 3
+
+    def test_aggregate_empty_list(self):
+        """Test aggregation with no fill-ups"""
+        fillups = []
+
+        try:
+            from src.services.calculations import aggregate_by_brand_and_grade
+        except ImportError:
+            pytest.skip("Function not implemented yet")
+
+        aggregated = aggregate_by_brand_and_grade(fillups)
+        assert len(aggregated) == 0
+
+    def test_aggregate_normalizes_brand_names(self):
+        """Test that brand names are normalized (case-insensitive, whitespace trimmed)"""
+        fillups = [
+            {'fuel_brand': 'Shell', 'fuel_grade': 'Regular', 'unit_price': 1.50},
+            {'fuel_brand': 'shell', 'fuel_grade': 'Regular', 'unit_price': 1.52},  # Different case
+            {'fuel_brand': ' Shell ', 'fuel_grade': 'Regular', 'unit_price': 1.51},  # Extra whitespace
+        ]
+
+        try:
+            from src.services.calculations import aggregate_by_brand_and_grade
+        except ImportError:
+            pytest.skip("Function not implemented yet")
+
+        aggregated = aggregate_by_brand_and_grade(fillups)
+
+        # Should have 1 unique combination (all normalized to same brand/grade)
+        assert len(aggregated) == 1
+
+
+class TestAverageCostPerLiterByBrand:
+    """T125: Unit test for average cost per liter by brand"""
+
+    def test_average_cost_per_liter_by_brand(self):
+        """Test calculating average cost per liter for a brand"""
+        fillups = [
+            {'fuel_brand': 'Shell', 'unit_price': 1.50},
+            {'fuel_brand': 'Shell', 'unit_price': 1.52},
+            {'fuel_brand': 'Shell', 'unit_price': 1.48},
+        ]
+
+        try:
+            from src.services.calculations import calculate_average_cost_per_liter_by_brand
+        except ImportError:
+            pytest.skip("Function not implemented yet")
+
+        # Expected: (1.50 + 1.52 + 1.48) / 3 = 1.50
+        avg = calculate_average_cost_per_liter_by_brand(fillups)
+        assert abs(avg - 1.50) < 0.01
+        assert isinstance(avg, (float, Decimal))
+
+    def test_average_cost_per_liter_single_fillup(self):
+        """Test with single fill-up"""
+        fillups = [
+            {'fuel_brand': 'Shell', 'unit_price': 1.50},
+        ]
+
+        try:
+            from src.services.calculations import calculate_average_cost_per_liter_by_brand
+        except ImportError:
+            pytest.skip("Function not implemented yet")
+
+        avg = calculate_average_cost_per_liter_by_brand(fillups)
+        assert abs(avg - 1.50) < 0.01
+
+    def test_average_cost_per_liter_empty_list(self):
+        """Test with no fill-ups"""
+        fillups = []
+
+        try:
+            from src.services.calculations import calculate_average_cost_per_liter_by_brand
+        except ImportError:
+            pytest.skip("Function not implemented yet")
+
+        avg = calculate_average_cost_per_liter_by_brand(fillups)
+        assert avg is None
+
+    def test_average_cost_per_liter_with_varying_prices(self):
+        """Test with varying prices"""
+        fillups = [
+            {'fuel_brand': 'Shell', 'unit_price': 1.20},
+            {'fuel_brand': 'Shell', 'unit_price': 1.80},
+            {'fuel_brand': 'Shell', 'unit_price': 1.50},
+        ]
+
+        try:
+            from src.services.calculations import calculate_average_cost_per_liter_by_brand
+        except ImportError:
+            pytest.skip("Function not implemented yet")
+
+        # Expected: (1.20 + 1.80 + 1.50) / 3 = 1.50
+        avg = calculate_average_cost_per_liter_by_brand(fillups)
+        assert abs(avg - 1.50) < 0.01
+
+
+class TestAverageConsumptionByBrand:
+    """T126: Unit test for average consumption by brand (only fill-ups with distance > 0)"""
+
+    def test_average_consumption_by_brand(self):
+        """Test calculating average consumption for a brand"""
+        fillups = [
+            {'fuel_brand': 'Shell', 'consumption_metric': 8.0, 'distance_since_last': 500},
+            {'fuel_brand': 'Shell', 'consumption_metric': 8.5, 'distance_since_last': 480},
+            {'fuel_brand': 'Shell', 'consumption_metric': 7.5, 'distance_since_last': 520},
+        ]
+
+        try:
+            from src.services.calculations import calculate_average_consumption_by_brand
+        except ImportError:
+            pytest.skip("Function not implemented yet")
+
+        # Expected: (8.0 + 8.5 + 7.5) / 3 = 8.0 L/100km
+        avg = calculate_average_consumption_by_brand(fillups)
+        assert abs(avg - 8.0) < 0.01
+        assert isinstance(avg, (float, Decimal))
+
+    def test_average_consumption_skips_zero_distance(self):
+        """Test that fill-ups with zero distance are excluded"""
+        fillups = [
+            {'fuel_brand': 'Shell', 'consumption_metric': 8.0, 'distance_since_last': 500},
+            {'fuel_brand': 'Shell', 'consumption_metric': None, 'distance_since_last': 0},  # Zero distance
+            {'fuel_brand': 'Shell', 'consumption_metric': 9.0, 'distance_since_last': 480},
+        ]
+
+        try:
+            from src.services.calculations import calculate_average_consumption_by_brand
+        except ImportError:
+            pytest.skip("Function not implemented yet")
+
+        # Expected: (8.0 + 9.0) / 2 = 8.5 L/100km (skips zero distance entry)
+        avg = calculate_average_consumption_by_brand(fillups)
+        assert abs(avg - 8.5) < 0.01
+
+    def test_average_consumption_skips_none_values(self):
+        """Test that None consumption values are excluded (first fill-ups)"""
+        fillups = [
+            {'fuel_brand': 'Shell', 'consumption_metric': 8.0, 'distance_since_last': 500},
+            {'fuel_brand': 'Shell', 'consumption_metric': None, 'distance_since_last': None},  # First fill-up
+            {'fuel_brand': 'Shell', 'consumption_metric': 9.0, 'distance_since_last': 480},
+        ]
+
+        try:
+            from src.services.calculations import calculate_average_consumption_by_brand
+        except ImportError:
+            pytest.skip("Function not implemented yet")
+
+        # Expected: (8.0 + 9.0) / 2 = 8.5 L/100km (skips None)
+        avg = calculate_average_consumption_by_brand(fillups)
+        assert abs(avg - 8.5) < 0.01
+
+    def test_average_consumption_empty_list(self):
+        """Test with no fill-ups"""
+        fillups = []
+
+        try:
+            from src.services.calculations import calculate_average_consumption_by_brand
+        except ImportError:
+            pytest.skip("Function not implemented yet")
+
+        avg = calculate_average_consumption_by_brand(fillups)
+        assert avg is None
+
+    def test_average_consumption_all_zero_distance(self):
+        """Test when all fill-ups have zero distance"""
+        fillups = [
+            {'fuel_brand': 'Shell', 'consumption_metric': None, 'distance_since_last': 0},
+            {'fuel_brand': 'Shell', 'consumption_metric': None, 'distance_since_last': 0},
+        ]
+
+        try:
+            from src.services.calculations import calculate_average_consumption_by_brand
+        except ImportError:
+            pytest.skip("Function not implemented yet")
+
+        avg = calculate_average_consumption_by_brand(fillups)
+        assert avg is None
+
+
+class TestFillUpCountByBrandGrade:
+    """T127: Unit test for fill-up count by brand/grade"""
+
+    def test_count_fillups_by_brand_grade(self):
+        """Test counting fill-ups for each brand/grade combination"""
+        fillups = [
+            {'fuel_brand': 'Shell', 'fuel_grade': 'Regular'},
+            {'fuel_brand': 'Shell', 'fuel_grade': 'Regular'},
+            {'fuel_brand': 'Shell', 'fuel_grade': 'Regular'},
+            {'fuel_brand': 'Shell', 'fuel_grade': 'Premium'},
+            {'fuel_brand': 'BP', 'fuel_grade': 'Regular'},
+            {'fuel_brand': 'BP', 'fuel_grade': 'Regular'},
+        ]
+
+        try:
+            from src.services.calculations import count_fillups_by_brand_grade
+        except ImportError:
+            pytest.skip("Function not implemented yet")
+
+        counts = count_fillups_by_brand_grade(fillups)
+
+        # Should have 3 brand/grade combinations
+        assert len(counts) == 3
+
+        # Check counts for each combination
+        shell_regular = next((item for item in counts if item['fuel_brand'] == 'Shell' and item['fuel_grade'] == 'Regular'), None)
+        assert shell_regular is not None
+        assert shell_regular['count'] == 3
+
+        shell_premium = next((item for item in counts if item['fuel_brand'] == 'Shell' and item['fuel_grade'] == 'Premium'), None)
+        assert shell_premium is not None
+        assert shell_premium['count'] == 1
+
+        bp_regular = next((item for item in counts if item['fuel_brand'] == 'BP' and item['fuel_grade'] == 'Regular'), None)
+        assert bp_regular is not None
+        assert bp_regular['count'] == 2
+
+    def test_count_fillups_empty_list(self):
+        """Test counting with no fill-ups"""
+        fillups = []
+
+        try:
+            from src.services.calculations import count_fillups_by_brand_grade
+        except ImportError:
+            pytest.skip("Function not implemented yet")
+
+        counts = count_fillups_by_brand_grade(fillups)
+        assert len(counts) == 0
+
+    def test_count_fillups_single_brand_grade(self):
+        """Test counting with single brand/grade"""
+        fillups = [
+            {'fuel_brand': 'Shell', 'fuel_grade': 'Regular'},
+            {'fuel_brand': 'Shell', 'fuel_grade': 'Regular'},
+        ]
+
+        try:
+            from src.services.calculations import count_fillups_by_brand_grade
+        except ImportError:
+            pytest.skip("Function not implemented yet")
+
+        counts = count_fillups_by_brand_grade(fillups)
+        assert len(counts) == 1
+        assert counts[0]['count'] == 2

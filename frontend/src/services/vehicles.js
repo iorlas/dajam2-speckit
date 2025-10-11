@@ -143,24 +143,40 @@ export async function updateVehicle(vehicleId, updateData) {
  * Delete a vehicle (cascade deletes all fill-ups).
  *
  * @param {number} vehicleId - Vehicle ID
+ * @param {boolean} confirm - Whether user has confirmed deletion (required if fill-ups exist)
  * @returns {Promise<Object>} Deletion summary with deleted fill-ups count
- * @throws {Error} If deletion fails
+ * @throws {Error} If deletion fails or confirmation needed
  *
  * @example
- * const result = await deleteVehicle(123);
- * console.log('Deleted vehicle and', result.deleted_fillups_count, 'fill-ups');
+ * try {
+ *   const result = await deleteVehicle(123);
+ * } catch (error) {
+ *   if (error.needsConfirmation) {
+ *     // Show warning with fill-up count
+ *     const confirmed = window.confirm(error.message);
+ *     if (confirmed) {
+ *       const result = await deleteVehicle(123, true);
+ *     }
+ *   }
+ * }
  *
- * @note Show confirmation dialog before calling this function (FR-019a)
+ * @note Shows confirmation dialog automatically if vehicle has fill-ups (FR-019a)
  */
-export async function deleteVehicle(vehicleId) {
+export async function deleteVehicle(vehicleId, confirm = false) {
   try {
-    const response = await api.delete(`/vehicles/${vehicleId}`);
+    const url = confirm ? `/vehicles/${vehicleId}?confirm=true` : `/vehicles/${vehicleId}`;
+    const response = await api.delete(url);
     return response.data;
   } catch (error) {
     if (error.status === 401) {
       throw new Error('Please sign in to delete vehicle.');
     } else if (error.status === 404) {
       throw new Error('Vehicle not found or you don\'t have permission to delete it.');
+    } else if (error.status === 400 && error.message && error.message.includes('confirm')) {
+      // Backend requires confirmation due to existing fill-ups
+      const confirmError = new Error(error.message);
+      confirmError.needsConfirmation = true;
+      throw confirmError;
     }
     throw new Error(error.message || 'Failed to delete vehicle. Please try again.');
   }

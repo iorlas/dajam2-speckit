@@ -468,3 +468,183 @@ def filter_fillups_by_date_range(
     else:
         raise ValueError(f"Invalid period: {period}")
 
+
+# ============================================================================
+# Phase 7 (User Story 5) - Brand Comparison Functions
+# ============================================================================
+
+
+def aggregate_by_brand_and_grade(
+    fillups: List[Dict[str, Any]]
+) -> List[Dict[str, Any]]:
+    """Aggregate fill-ups by brand and grade.
+
+    Groups fill-ups by normalized brand name and grade, preparing data
+    for calculating averages and statistics.
+
+    Args:
+        fillups: List of fill-up dictionaries containing 'fuel_brand' and 'fuel_grade'
+
+    Returns:
+        List of unique brand/grade combinations with their fill-ups grouped together
+
+    Note:
+        - Brand names are normalized: trimmed and lowercased for consistent grouping
+        - Returns list of dictionaries with 'fuel_brand', 'fuel_grade', and grouped data
+    """
+    if not fillups:
+        return []
+
+    # Normalize brand names (trim whitespace, lowercase)
+    def normalize_brand(brand: str) -> str:
+        return brand.strip().lower() if brand else ""
+
+    # Group by normalized brand and grade
+    from collections import defaultdict
+    grouped: Dict[tuple, List[Dict]] = defaultdict(list)
+
+    for fillup in fillups:
+        brand = fillup.get('fuel_brand', '')
+        grade = fillup.get('fuel_grade', '')
+
+        # Normalize brand for grouping
+        normalized_brand = normalize_brand(brand)
+
+        # Use original (trimmed) brand for display, normalized for grouping key
+        key = (normalized_brand, grade.strip() if grade else "")
+        grouped[key].append(fillup)
+
+    # Convert to list format with original brand names (capitalized properly)
+    result = []
+    for (normalized_brand, grade), fillups_list in grouped.items():
+        # Get the original brand name from the first fillup in the group
+        original_brand = fillups_list[0]['fuel_brand'].strip()
+        result.append({
+            'fuel_brand': original_brand,
+            'fuel_grade': grade,
+            'fillups': fillups_list
+        })
+
+    return result
+
+
+def calculate_average_cost_per_liter_by_brand(
+    fillups: List[Dict[str, Any]]
+) -> Optional[float]:
+    """Calculate average cost per liter for a brand/grade.
+
+    Formula: avg_cost_per_liter = sum(unit_prices) / count(fillups)
+
+    Args:
+        fillups: List of fill-up dictionaries for a specific brand/grade
+
+    Returns:
+        Average cost per liter in USD/L, or None if no data
+
+    Note:
+        - All fill-ups should have unit_price calculated
+        - Returns None if no valid unit prices exist
+    """
+    if not fillups:
+        return None
+
+    valid_prices = []
+    for fillup in fillups:
+        unit_price = fillup.get('unit_price')
+        if unit_price is not None:
+            valid_prices.append(unit_price)
+
+    if not valid_prices:
+        return None
+
+    return sum(valid_prices) / len(valid_prices)
+
+
+def calculate_average_consumption_by_brand(
+    fillups: List[Dict[str, Any]]
+) -> Optional[float]:
+    """Calculate average consumption for a brand/grade.
+
+    Formula: avg_consumption = sum(consumption_metrics) / count(valid_entries)
+
+    Args:
+        fillups: List of fill-up dictionaries for a specific brand/grade
+
+    Returns:
+        Average consumption in L/100km, or None if no valid data
+
+    Note:
+        - Only includes fill-ups with distance_since_last > 0
+        - Skips first fill-ups and zero-distance entries
+        - Returns None if no valid consumption metrics exist
+    """
+    if not fillups:
+        return None
+
+    valid_consumptions = []
+    for fillup in fillups:
+        # Only include fill-ups with valid distance and consumption
+        distance = fillup.get('distance_since_last')
+        consumption = fillup.get('consumption_metric')
+
+        if distance is not None and distance > 0 and consumption is not None:
+            valid_consumptions.append(consumption)
+
+    if not valid_consumptions:
+        return None
+
+    return sum(valid_consumptions) / len(valid_consumptions)
+
+
+def count_fillups_by_brand_grade(
+    fillups: List[Dict[str, Any]]
+) -> List[Dict[str, Any]]:
+    """Count fill-ups for each brand/grade combination.
+
+    Args:
+        fillups: List of fill-up dictionaries containing 'fuel_brand' and 'fuel_grade'
+
+    Returns:
+        List of dictionaries with 'fuel_brand', 'fuel_grade', and 'count' for each combination
+
+    Note:
+        - Uses normalized brand names (trimmed, case-insensitive)
+        - Returns empty list if no fill-ups
+    """
+    if not fillups:
+        return []
+
+    # Group and count
+    from collections import defaultdict
+    counts: Dict[tuple, int] = defaultdict(int)
+
+    def normalize_brand(brand: str) -> str:
+        return brand.strip().lower() if brand else ""
+
+    # Track original brand names for display
+    original_brands: Dict[tuple, str] = {}
+
+    for fillup in fillups:
+        brand = fillup.get('fuel_brand', '')
+        grade = fillup.get('fuel_grade', '')
+
+        normalized_brand = normalize_brand(brand)
+        key = (normalized_brand, grade.strip() if grade else "")
+
+        counts[key] += 1
+
+        # Store original brand name (first occurrence)
+        if key not in original_brands:
+            original_brands[key] = brand.strip()
+
+    # Convert to list format
+    result = []
+    for (normalized_brand, grade), count in counts.items():
+        result.append({
+            'fuel_brand': original_brands[(normalized_brand, grade)],
+            'fuel_grade': grade,
+            'count': count
+        })
+
+    return result
+

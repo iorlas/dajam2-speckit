@@ -59,18 +59,22 @@ export const AuthProvider = ({ children }) => {
   /**
    * Listen for unauthorized events from API client.
    * Automatically sign out user when they get a 401 response.
+   * Only show session expired message if user was previously authenticated.
    */
   useEffect(() => {
     const handleUnauthorized = () => {
+      // Only show error if user was logged in (not on initial load)
+      if (user) {
+        setError('Your session has expired. Please sign in again.');
+      }
       setUser(null);
-      setError('Your session has expired. Please sign in again.');
     };
 
     window.addEventListener('auth:unauthorized', handleUnauthorized);
     return () => {
       window.removeEventListener('auth:unauthorized', handleUnauthorized);
     };
-  }, []);
+  }, [user]);
 
   /**
    * Sign in with email and password.
@@ -139,6 +143,20 @@ export const AuthProvider = ({ children }) => {
     setError(null);
   };
 
+  /**
+   * Refresh user data (e.g., after updating preferences).
+   */
+  const refreshUser = async () => {
+    try {
+      const userData = await authService.getSession();
+      setUser(userData);
+      return userData;
+    } catch (err) {
+      console.error('Failed to refresh user:', err);
+      throw err;
+    }
+  };
+
   const value = {
     user,
     loading,
@@ -148,6 +166,7 @@ export const AuthProvider = ({ children }) => {
     signUp,
     signOut,
     clearError,
+    refreshUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

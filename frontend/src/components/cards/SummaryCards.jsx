@@ -8,11 +8,19 @@
  * - Total distance
  *
  * Shows empty state when no data is available.
+ * Uses PreferencesContext to display units according to user preferences.
  */
 
 import React from 'react';
+import { usePreferences } from '../../contexts/PreferencesContext';
+import {
+  formatDistance,
+  formatEfficiency,
+  formatUnitPrice,
+} from '../../utils/conversions';
 
 const SummaryCards = ({ summary, loading }) => {
+  const { distanceUnit, volumeUnit, getEfficiencyUnit, getUnitPriceLabel, getCostPerDistanceLabel } = usePreferences();
   if (loading) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
@@ -41,7 +49,7 @@ const SummaryCards = ({ summary, loading }) => {
     {
       title: 'Average Consumption',
       value: summary.avg_consumption_metric
-        ? `${summary.avg_consumption_metric.toFixed(2)} L/100km`
+        ? formatEfficiency(summary.avg_consumption_metric, distanceUnit, volumeUnit, 2)
         : 'N/A',
       description: 'Lower is better',
       icon: '⛽',
@@ -49,9 +57,9 @@ const SummaryCards = ({ summary, loading }) => {
       bgColor: 'bg-blue-50'
     },
     {
-      title: 'Average Cost/Liter',
+      title: `Average Cost/${volumeUnit === 'gallons' ? 'Gallon' : 'Liter'}`,
       value: summary.avg_cost_per_liter
-        ? `$${summary.avg_cost_per_liter.toFixed(2)}/L`
+        ? formatUnitPrice(summary.avg_cost_per_liter, volumeUnit, 2)
         : 'N/A',
       description: 'Average fuel price',
       icon: '💵',
@@ -68,8 +76,8 @@ const SummaryCards = ({ summary, loading }) => {
     },
     {
       title: 'Total Distance',
-      value: `${summary.total_distance.toLocaleString()} km`,
-      description: `${summary.avg_distance_per_day.toFixed(1)} km/day`,
+      value: formatDistance(summary.total_distance, distanceUnit, 0),
+      description: `${formatDistance(summary.avg_distance_per_day, distanceUnit, 1)}/day`,
       icon: '🚗',
       color: 'text-orange-600',
       bgColor: 'bg-orange-50'

@@ -60,19 +60,38 @@ export function Vehicles() {
   };
 
   /**
-   * Handle delete vehicle.
+   * Handle delete vehicle with two-step confirmation if vehicle has fill-ups.
+   *
+   * T146: Delete vehicle functionality with confirmation dialog
+   * - First attempt shows if vehicle has fill-ups
+   * - If fill-ups exist, shows warning message from backend
+   * - User must confirm again to proceed with deletion
    */
   const handleDeleteVehicle = async (vehicleId) => {
-    if (!window.confirm('Are you sure you want to delete this vehicle? This cannot be undone.')) {
-      return;
-    }
-
     try {
-      await vehicleService.deleteVehicle(vehicleId);
-      await loadVehicles(); // Reload list
+      // First attempt - try to delete without confirmation
+      await vehicleService.deleteVehicle(vehicleId, false);
+      await loadVehicles(); // Reload list on success
     } catch (err) {
-      setError(err.message || 'Failed to delete vehicle');
-      console.error('Failed to delete vehicle:', err);
+      // Check if confirmation is needed (vehicle has fill-ups)
+      if (err.needsConfirmation) {
+        // Show warning with fill-up count from backend
+        const confirmed = window.confirm(err.message);
+        if (confirmed) {
+          try {
+            // Second attempt with confirmation
+            await vehicleService.deleteVehicle(vehicleId, true);
+            await loadVehicles(); // Reload list on success
+          } catch (confirmErr) {
+            setError(confirmErr.message || 'Failed to delete vehicle');
+            console.error('Failed to delete vehicle:', confirmErr);
+          }
+        }
+      } else {
+        // Other error (not confirmation-related)
+        setError(err.message || 'Failed to delete vehicle');
+        console.error('Failed to delete vehicle:', err);
+      }
     }
   };
 

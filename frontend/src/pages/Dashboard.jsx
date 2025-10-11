@@ -16,8 +16,7 @@ import Layout from '../components/layout/Layout';
 import SummaryCards from '../components/cards/SummaryCards';
 import CostChart from '../components/charts/CostChart';
 import ConsumptionChart from '../components/charts/ConsumptionChart';
-import PeriodSelector from '../components/PeriodSelector';
-import VehicleFilter from '../components/VehicleFilter';
+import FilterPanel from '../components/FilterPanel';
 import EmptyState from '../components/EmptyState';
 import * as vehicleService from '../services/vehicles';
 import api from '../services/api';
@@ -155,17 +154,14 @@ export function Dashboard() {
         {/* Dashboard content */}
         {vehicles.length > 0 && (
           <>
-            {/* Filters */}
-            <PeriodSelector
+            {/* Unified Filter Panel */}
+            <FilterPanel
               selectedPeriod={selectedPeriod}
               onPeriodChange={handlePeriodChange}
-            />
-
-            <VehicleFilter
               vehicles={vehicles}
               selectedVehicleId={selectedVehicleId}
               onVehicleChange={handleVehicleChange}
-              loading={false}
+              vehiclesLoading={vehiclesLoading}
             />
 
             {/* Summary Cards */}

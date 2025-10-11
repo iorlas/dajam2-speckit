@@ -22,8 +22,10 @@ const PeriodSelector = ({ selectedPeriod, onPeriodChange }) => {
   const handlePeriodChange = (value) => {
     if (value === 'custom') {
       setShowCustom(true);
+      // Don't call onPeriodChange until user applies custom dates
     } else {
       setShowCustom(false);
+      // Always call onPeriodChange even if same value is selected
       onPeriodChange({ period: value });
     }
   };

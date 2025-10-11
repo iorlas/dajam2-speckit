@@ -10,6 +10,7 @@ This module provides business logic for authentication operations:
 All password hashing is handled via backend/src/auth/password.py utilities.
 """
 
+import logging
 from typing import Optional
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
@@ -18,6 +19,9 @@ from fastapi import HTTPException, status
 from src.models.user import User, DistanceUnit, VolumeUnit
 from src.auth.password import hash_password, verify_password
 from src.schemas.auth import SignUpRequest, SignInRequest, UserResponse
+
+# Setup logger for auth events
+logger = logging.getLogger(__name__)
 
 
 class AuthService:
@@ -50,6 +54,7 @@ class AuthService:
         # Check if email already exists
         existing_user = AuthService.get_user_by_email(db, email)
         if existing_user:
+            logger.warning(f"Sign-up attempt with existing email: {email}")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Email already registered. Please use a different email or sign in."
@@ -72,9 +77,11 @@ class AuthService:
             db.add(new_user)
             db.commit()
             db.refresh(new_user)
+            logger.info(f"User sign-up successful: user_id={new_user.id}, email={email}")
             return new_user
         except IntegrityError as e:
             db.rollback()
+            logger.error(f"Sign-up IntegrityError for email {email}: {str(e)}")
             # Handle race condition where email was registered between check and insert
             if "email" in str(e).lower() or "unique" in str(e).lower():
                 raise HTTPException(
@@ -88,6 +95,7 @@ class AuthService:
             )
         except Exception as e:
             db.rollback()
+            logger.error(f"Unexpected sign-up error for email {email}: {str(e)}")
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail="An unexpected error occurred. Please try again."
@@ -120,6 +128,7 @@ class AuthService:
 
         # User not found or wrong password - return generic error for security
         if not user:
+            logger.warning(f"Sign-in attempt with non-existent email: {email}")
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid email or password"
@@ -127,11 +136,13 @@ class AuthService:
 
         # Verify password
         if not verify_password(signin_data.password, user.password_hash):
+            logger.warning(f"Sign-in attempt with wrong password: user_id={user.id}, email={email}")
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid email or password"
             )
 
+        logger.info(f"User sign-in successful: user_id={user.id}, email={email}")
         return user
 
     @staticmethod

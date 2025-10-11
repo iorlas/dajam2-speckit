@@ -16,7 +16,9 @@ from src.services.statistics import StatisticsService
 from src.schemas.statistics import (
     DashboardStatisticsResponse,
     DashboardSummary,
-    ChartDataResponse
+    ChartDataResponse,
+    BrandComparisonResponse,
+    BrandStatistics
 )
 
 router = APIRouter(prefix="/statistics", tags=["statistics"])
@@ -160,3 +162,67 @@ def get_consumption_chart_data(
     )
 
     return ChartDataResponse(**result)
+
+
+# ============================================================================
+# Phase 7 (User Story 5) - Brand Comparison Endpoint
+# ============================================================================
+
+
+@router.get("/brands", response_model=BrandComparisonResponse)
+def get_brand_comparison(
+    period: str = Query("last_30_days", description="Period: last_30_days, last_90_days, year_to_date, custom"),
+    vehicle_id: Optional[int] = Query(None, description="Filter by specific vehicle"),
+    start_date: Optional[str] = Query(None, description="Start date for custom period (ISO format)"),
+    end_date: Optional[str] = Query(None, description="End date for custom period (ISO format)"),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    T132: Get brand/grade comparison statistics for the current user.
+
+    Compares different fuel brands and grades based on:
+    - Average cost per liter (USD/L)
+    - Average fuel consumption (L/100km)
+    - Average cost per km (USD/km)
+    - Number of fill-ups with each brand/grade
+
+    Results are sorted by fill-up count (most used brands first).
+
+    Supports filtering by:
+    - Period (last 30/90 days, year-to-date, custom)
+    - Specific vehicle
+
+    Returns empty brands list if no fill-ups exist in the period.
+
+    Note:
+    - Consumption averages only include fill-ups with distance > 0
+    - Brand names are normalized (case-insensitive, whitespace trimmed)
+    """
+    # Parse dates for custom period
+    start_date_obj = None
+    end_date_obj = None
+    if period == "custom":
+        if start_date:
+            start_date_obj = datetime.fromisoformat(start_date)
+        if end_date:
+            end_date_obj = datetime.fromisoformat(end_date)
+
+    # Get brand comparison data from service
+    stats_service = StatisticsService(db)
+    result = stats_service.get_brand_comparison(
+        user_id=current_user.id,
+        period=period,
+        vehicle_id=vehicle_id,
+        start_date=start_date_obj,
+        end_date=end_date_obj
+    )
+
+    # Convert brand statistics to Pydantic models
+    brand_stats = [BrandStatistics(**brand) for brand in result['brands']]
+
+    return BrandComparisonResponse(
+        brands=brand_stats,
+        period=result['period'],
+        vehicle_id=result['vehicle_id']
+    )

@@ -1,8 +1,9 @@
 /**
  * Consumption Chart Component
  *
- * T118: Displays consumption metric (L/100km) over time using Recharts
+ * T118: Displays consumption metric (L/100km or MPG) over time using Recharts
  * Shows fuel efficiency trends across fill-ups
+ * Uses PreferencesContext to display units according to user preferences.
  */
 
 import React from 'react';
@@ -17,8 +18,11 @@ import {
   ResponsiveContainer,
   ReferenceLine
 } from 'recharts';
+import { usePreferences } from '../../contexts/PreferencesContext';
+import { litersPer100kmToMpg } from '../../utils/conversions';
 
 const ConsumptionChart = ({ dataPoints, loading }) => {
+  const { distanceUnit, volumeUnit, getEfficiencyUnit, isImperial } = usePreferences();
   if (loading) {
     return (
       <div className="bg-white rounded-lg shadow p-6">
@@ -44,40 +48,56 @@ const ConsumptionChart = ({ dataPoints, loading }) => {
   }
 
   // Transform data for Recharts
-  const chartData = dataPoints.map((point) => ({
-    date: new Date(point.date).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric'
-    }),
-    consumption: point.consumption_metric ? point.consumption_metric.toFixed(2) : null,
-    fullDate: new Date(point.date).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    })
-  }));
+  const chartData = dataPoints.map((point) => {
+    let consumptionValue = null;
+    if (point.consumption_metric) {
+      // Convert to imperial (MPG) if needed
+      consumptionValue = isImperial()
+        ? litersPer100kmToMpg(point.consumption_metric)
+        : point.consumption_metric;
+    }
+
+    return {
+      date: new Date(point.date).toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric'
+      }),
+      consumption: consumptionValue ? parseFloat(consumptionValue.toFixed(2)) : null,
+      fullDate: new Date(point.date).toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      })
+    };
+  });
 
   // Calculate average for reference line
   const validConsumptions = chartData
     .filter(d => d.consumption !== null)
-    .map(d => parseFloat(d.consumption));
+    .map(d => d.consumption);
   const avgConsumption = validConsumptions.length > 0
     ? (validConsumptions.reduce((sum, val) => sum + val, 0) / validConsumptions.length).toFixed(2)
     : null;
 
+  const efficiencyUnit = getEfficiencyUnit();
+
   // Custom tooltip
   const CustomTooltip = ({ active, payload }) => {
     if (active && payload && payload.length) {
+      const efficiencyTip = isImperial()
+        ? 'Higher is more efficient'
+        : 'Lower is more efficient';
+
       return (
         <div className="bg-white border border-gray-300 rounded-lg shadow-lg p-3">
           <p className="text-sm font-medium text-gray-800 mb-1">
             {payload[0].payload.fullDate}
           </p>
           <p className="text-sm text-blue-600 font-semibold">
-            {payload[0].value} L/100km
+            {payload[0].value} {efficiencyUnit}
           </p>
           <p className="text-xs text-gray-500 mt-1">
-            Lower is more efficient
+            {efficiencyTip}
           </p>
         </div>
       );
@@ -93,7 +113,7 @@ const ConsumptionChart = ({ dataPoints, loading }) => {
         </h3>
         {avgConsumption && (
           <div className="text-sm text-gray-600">
-            Average: <span className="font-semibold text-blue-600">{avgConsumption} L/100km</span>
+            Average: <span className="font-semibold text-blue-600">{avgConsumption} {efficiencyUnit}</span>
           </div>
         )}
       </div>
@@ -109,7 +129,7 @@ const ConsumptionChart = ({ dataPoints, loading }) => {
             tick={{ fontSize: 12 }}
             stroke="#6b7280"
             tickFormatter={(value) => `${value}`}
-            label={{ value: 'L/100km', angle: -90, position: 'insideLeft', style: { fontSize: 12 } }}
+            label={{ value: efficiencyUnit, angle: -90, position: 'insideLeft', style: { fontSize: 12 } }}
           />
           <Tooltip content={<CustomTooltip />} />
           <Legend
@@ -132,7 +152,7 @@ const ConsumptionChart = ({ dataPoints, loading }) => {
           <Line
             type="monotone"
             dataKey="consumption"
-            name="Consumption (L/100km)"
+            name={`Consumption (${efficiencyUnit})`}
             stroke="#3b82f6"
             strokeWidth={2}
             dot={{ fill: '#3b82f6', r: 4 }}
@@ -141,7 +161,7 @@ const ConsumptionChart = ({ dataPoints, loading }) => {
         </LineChart>
       </ResponsiveContainer>
       <p className="text-xs text-gray-500 mt-2 text-center">
-        💡 Tip: Lower values indicate better fuel efficiency
+        💡 Tip: {isImperial() ? 'Higher' : 'Lower'} values indicate better fuel efficiency
       </p>
     </div>
   );

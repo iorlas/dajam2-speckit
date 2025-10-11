@@ -478,3 +478,300 @@ class TestVehicleDataIntegrity:
         }
         response = client.post("/api/v1/vehicles", json=vehicle_data)
         assert response.status_code == 201
+
+
+class TestVehicleUpdate:
+    """Test vehicle update functionality (T137)."""
+
+    def test_update_vehicle_name(self, client, authenticated_user):
+        """Test updating vehicle name."""
+        # Create a vehicle
+        create_response = client.post("/api/v1/vehicles", json={
+            "name": "Old Name",
+            "make": "Honda",
+            "model": "Civic"
+        })
+        vehicle_id = create_response.json()["id"]
+
+        # Update the name
+        update_response = client.patch(f"/api/v1/vehicles/{vehicle_id}", json={
+            "name": "New Name"
+        })
+        assert update_response.status_code == 200
+        data = update_response.json()
+        assert data["name"] == "New Name"
+        assert data["make"] == "Honda"  # Other fields unchanged
+        assert data["model"] == "Civic"
+
+    def test_update_vehicle_make_model(self, client, authenticated_user):
+        """Test updating vehicle make and model."""
+        # Create a vehicle
+        create_response = client.post("/api/v1/vehicles", json={
+            "name": "My Car",
+            "make": "Honda",
+            "model": "Civic"
+        })
+        vehicle_id = create_response.json()["id"]
+
+        # Update make and model
+        update_response = client.patch(f"/api/v1/vehicles/{vehicle_id}", json={
+            "make": "Toyota",
+            "model": "Camry"
+        })
+        assert update_response.status_code == 200
+        data = update_response.json()
+        assert data["name"] == "My Car"  # Name unchanged
+        assert data["make"] == "Toyota"
+        assert data["model"] == "Camry"
+
+    def test_update_vehicle_year(self, client, authenticated_user):
+        """Test updating vehicle year."""
+        # Create a vehicle
+        create_response = client.post("/api/v1/vehicles", json={
+            "name": "My Car",
+            "year": 2020
+        })
+        vehicle_id = create_response.json()["id"]
+
+        # Update year
+        update_response = client.patch(f"/api/v1/vehicles/{vehicle_id}", json={
+            "year": 2021
+        })
+        assert update_response.status_code == 200
+        data = update_response.json()
+        assert data["year"] == 2021
+
+    def test_update_vehicle_all_fields(self, client, authenticated_user):
+        """Test updating all vehicle fields at once."""
+        # Create a vehicle
+        create_response = client.post("/api/v1/vehicles", json={
+            "name": "Old Car",
+            "make": "Honda",
+            "model": "Civic",
+            "year": 2020,
+            "fuel_type": "Gasoline"
+        })
+        vehicle_id = create_response.json()["id"]
+
+        # Update all fields
+        update_response = client.patch(f"/api/v1/vehicles/{vehicle_id}", json={
+            "name": "New Car",
+            "make": "Toyota",
+            "model": "Camry",
+            "year": 2023,
+            "fuel_type": "Hybrid"
+        })
+        assert update_response.status_code == 200
+        data = update_response.json()
+        assert data["name"] == "New Car"
+        assert data["make"] == "Toyota"
+        assert data["model"] == "Camry"
+        assert data["year"] == 2023
+        assert data["fuel_type"] == "Hybrid"
+
+    def test_update_vehicle_invalid_name(self, client, authenticated_user):
+        """Test that updating to empty name fails."""
+        # Create a vehicle
+        create_response = client.post("/api/v1/vehicles", json={"name": "My Car"})
+        vehicle_id = create_response.json()["id"]
+
+        # Try to update to empty name
+        update_response = client.patch(f"/api/v1/vehicles/{vehicle_id}", json={
+            "name": ""
+        })
+        assert update_response.status_code == 422
+
+        # Try to update to whitespace-only name
+        update_response = client.patch(f"/api/v1/vehicles/{vehicle_id}", json={
+            "name": "   "
+        })
+        assert update_response.status_code == 422
+
+    def test_update_vehicle_invalid_year(self, client, authenticated_user):
+        """Test that updating to invalid year fails."""
+        # Create a vehicle
+        create_response = client.post("/api/v1/vehicles", json={"name": "My Car"})
+        vehicle_id = create_response.json()["id"]
+
+        # Try to update to invalid year
+        update_response = client.patch(f"/api/v1/vehicles/{vehicle_id}", json={
+            "year": 1899
+        })
+        assert update_response.status_code == 422
+
+    def test_update_vehicle_not_found(self, client, authenticated_user):
+        """Test updating non-existent vehicle."""
+        update_response = client.patch("/api/v1/vehicles/99999", json={
+            "name": "Updated Name"
+        })
+        assert update_response.status_code == 404
+
+    def test_update_vehicle_unauthenticated(self, client, authenticated_user):
+        """Test that unauthenticated users cannot update vehicles."""
+        # Create a vehicle
+        create_response = client.post("/api/v1/vehicles", json={"name": "My Car"})
+        vehicle_id = create_response.json()["id"]
+
+        # Sign out
+        client.post("/api/v1/auth/signout")
+
+        # Try to update
+        update_response = client.patch(f"/api/v1/vehicles/{vehicle_id}", json={
+            "name": "Hijacked Name"
+        })
+        assert update_response.status_code == 401
+
+    def test_update_vehicle_timestamps_updated(self, client, authenticated_user):
+        """Test that updated_at timestamp changes on update."""
+        import time
+
+        # Create a vehicle
+        create_response = client.post("/api/v1/vehicles", json={"name": "My Car"})
+        vehicle_id = create_response.json()["id"]
+        original_updated_at = create_response.json()["updated_at"]
+
+        # Wait a moment to ensure timestamp difference
+        time.sleep(0.1)
+
+        # Update the vehicle
+        update_response = client.patch(f"/api/v1/vehicles/{vehicle_id}", json={
+            "name": "Updated Car"
+        })
+        new_updated_at = update_response.json()["updated_at"]
+
+        # Verify updated_at has changed
+        assert new_updated_at != original_updated_at
+
+
+class TestVehicleDeletion:
+    """Test vehicle deletion functionality (T138, T139)."""
+
+    def test_delete_vehicle_without_fillups(self, client, authenticated_user):
+        """Test deleting a vehicle that has no fill-ups."""
+        # Create a vehicle
+        create_response = client.post("/api/v1/vehicles", json={"name": "My Car"})
+        vehicle_id = create_response.json()["id"]
+
+        # Delete the vehicle
+        delete_response = client.delete(f"/api/v1/vehicles/{vehicle_id}")
+        assert delete_response.status_code == 200
+
+        # Verify vehicle is deleted
+        get_response = client.get(f"/api/v1/vehicles/{vehicle_id}")
+        assert get_response.status_code == 404
+
+        # Verify not in list
+        list_response = client.get("/api/v1/vehicles")
+        vehicles = list_response.json()
+        assert len(vehicles) == 0
+
+    def test_delete_vehicle_with_fillups_requires_confirmation(self, client, authenticated_user):
+        """Test that deleting vehicle with fill-ups requires confirm=true (T139)."""
+        # Create a vehicle
+        vehicle_response = client.post("/api/v1/vehicles", json={"name": "My Car"})
+        vehicle_id = vehicle_response.json()["id"]
+
+        # Add a fill-up to the vehicle
+        fillup_data = {
+            "vehicle_id": vehicle_id,
+            "date": "2025-01-16",
+            "odometer_reading": 45000,
+            "station_name": "Shell Downtown",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 40.00,
+            "total_amount_usd": 50.00
+        }
+        client.post("/api/v1/fillups", json=fillup_data)
+
+        # Try to delete without confirmation
+        delete_response = client.delete(f"/api/v1/vehicles/{vehicle_id}")
+        assert delete_response.status_code == 400  # Bad request - confirmation required
+        error = delete_response.json()
+        assert "confirm" in error["detail"].lower() or "fill" in error["detail"].lower()
+
+        # Verify vehicle still exists
+        get_response = client.get(f"/api/v1/vehicles/{vehicle_id}")
+        assert get_response.status_code == 200
+
+    def test_delete_vehicle_with_fillups_cascade_with_confirmation(self, client, authenticated_user):
+        """Test cascade deletion of vehicle and fill-ups with confirmation (T138)."""
+        # Create a vehicle
+        vehicle_response = client.post("/api/v1/vehicles", json={"name": "My Car"})
+        vehicle_id = vehicle_response.json()["id"]
+
+        # Add multiple fill-ups to the vehicle
+        fillup_ids = []
+        for i in range(3):
+            fillup_data = {
+                "vehicle_id": vehicle_id,
+                "date": f"2025-01-{16+i:02d}",
+                "odometer_reading": 45000 + (i * 100),
+                "station_name": f"Station {i}",
+                "fuel_brand": "Shell",
+                "fuel_grade": "Regular",
+                "quantity_liters": 40.00,
+                "total_amount_usd": 50.00
+            }
+            response = client.post("/api/v1/fillups", json=fillup_data)
+            fillup_ids.append(response.json()["id"])
+
+        # Delete vehicle with confirmation
+        delete_response = client.delete(f"/api/v1/vehicles/{vehicle_id}?confirm=true")
+        assert delete_response.status_code == 200
+
+        # Verify vehicle is deleted
+        get_response = client.get(f"/api/v1/vehicles/{vehicle_id}")
+        assert get_response.status_code == 404
+
+        # Verify all fill-ups are deleted (cascade)
+        for fillup_id in fillup_ids:
+            fillup_response = client.get(f"/api/v1/fillups/{fillup_id}")
+            assert fillup_response.status_code == 404
+
+    def test_delete_vehicle_not_found(self, client, authenticated_user):
+        """Test deleting non-existent vehicle."""
+        delete_response = client.delete("/api/v1/vehicles/99999")
+        assert delete_response.status_code == 404
+
+    def test_delete_vehicle_unauthenticated(self, client, authenticated_user):
+        """Test that unauthenticated users cannot delete vehicles."""
+        # Create a vehicle
+        create_response = client.post("/api/v1/vehicles", json={"name": "My Car"})
+        vehicle_id = create_response.json()["id"]
+
+        # Sign out
+        client.post("/api/v1/auth/signout")
+
+        # Try to delete
+        delete_response = client.delete(f"/api/v1/vehicles/{vehicle_id}")
+        assert delete_response.status_code == 401
+
+    def test_delete_vehicle_warning_response(self, client, authenticated_user):
+        """Test that deletion warning provides fill-up count (T139)."""
+        # Create a vehicle
+        vehicle_response = client.post("/api/v1/vehicles", json={"name": "My Car"})
+        vehicle_id = vehicle_response.json()["id"]
+
+        # Add 5 fill-ups
+        for i in range(5):
+            fillup_data = {
+                "vehicle_id": vehicle_id,
+                "date": f"2025-01-{16+i:02d}",
+                "odometer_reading": 45000 + (i * 100),
+                "station_name": f"Station {i}",
+                "fuel_brand": "Shell",
+                "fuel_grade": "Regular",
+                "quantity_liters": 40.00,
+                "total_amount_usd": 50.00
+            }
+            client.post("/api/v1/fillups", json=fillup_data)
+
+        # Try to delete without confirmation
+        delete_response = client.delete(f"/api/v1/vehicles/{vehicle_id}")
+        assert delete_response.status_code == 400
+        error = delete_response.json()
+
+        # Error should mention the number of fill-ups or warn about data loss
+        detail = error["detail"].lower()
+        assert "fill" in detail or "data" in detail or "5" in str(error)

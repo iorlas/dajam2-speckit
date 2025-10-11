@@ -35,7 +35,9 @@
       "Bash(source:*)",
       "Bash(pip freeze)",
       "Bash(python:*)",
-      "Bash(alembic upgrade:*)"
+      "Bash(alembic upgrade:*)",
+      "Bash(alembic current:*)",
+      "Bash(git add:*)"
     ],
     "deny": [],
     "ask": []

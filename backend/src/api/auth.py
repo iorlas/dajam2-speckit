@@ -9,6 +9,7 @@ This module defines REST API endpoints for authentication:
 All endpoints use session-based authentication with HTTP-only cookies.
 """
 
+import logging
 from fastapi import APIRouter, Depends, HTTPException, status, Response, Request
 from sqlalchemy.orm import Session
 
@@ -17,6 +18,9 @@ from src.services.auth import AuthService
 from src.schemas.auth import SignUpRequest, SignInRequest, UserResponse, AuthErrorResponse
 from src.auth.dependencies import get_current_user, create_session, delete_session
 from src.models.user import User
+
+# Setup logger
+logger = logging.getLogger(__name__)
 
 
 router = APIRouter()
@@ -124,13 +128,15 @@ async def signin(
 )
 async def signout(
     response: Response,
-    request: Request
+    request: Request,
+    current_user: User | None = Depends(lambda: None)
 ) -> dict:
     """Sign out and invalidate session.
 
     Args:
         response: FastAPI response object for clearing cookies
         request: FastAPI request object for reading cookies
+        current_user: Optional current user (if authenticated)
 
     Returns:
         Success message
@@ -139,6 +145,16 @@ async def signout(
         - Idempotent: succeeds even if not signed in
         - Clears session cookie
     """
+    # Log sign-out event if user was authenticated
+    try:
+        # Try to get current user for logging (don't fail if not authenticated)
+        from src.auth.dependencies import get_user_id_from_session
+        user_id = get_user_id_from_session(request)
+        if user_id:
+            logger.info(f"User sign-out: user_id={user_id}")
+    except:
+        pass  # Idempotent - don't fail if no session
+
     # Delete session cookie
     delete_session(response)
 
