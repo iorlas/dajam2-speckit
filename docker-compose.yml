@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   db:
     image: postgres:16-alpine
@@ -24,7 +22,7 @@ services:
       dockerfile: Dockerfile
     container_name: fueltracker-backend
     environment:
-      DATABASE_URL: postgresql://fueltracker:fueltracker_dev_password@db:5432/fueltracker
+      DATABASE_URL: postgresql+psycopg://fueltracker:fueltracker_dev_password@db:5432/fueltracker
       SESSION_SECRET_KEY: dev-secret-key-change-in-production
       SESSION_TIMEOUT_HOURS: 24
       CORS_ORIGINS: http://localhost:3000

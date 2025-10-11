@@ -340,3 +340,452 @@ class TestValidatorIntegration:
         is_valid_pwd, error = validate_password_policy(password)
         assert is_valid_pwd is False
         assert error is not None
+
+
+# User Story 2 Validation Functions (to be implemented)
+# These are placeholder implementations for testing purposes
+
+
+def validate_odometer_reading(odometer: int | None) -> tuple[bool, str | None]:
+    """Validate odometer reading is non-negative integer.
+
+    To be implemented in src/utils/validators.py or src/schemas/fillup.py
+
+    Requirements (FR-031):
+    - Must be non-negative (>= 0)
+    - Must be an integer
+
+    Args:
+        odometer: Odometer reading in kilometers
+
+    Returns:
+        Tuple of (is_valid, error_message)
+    """
+    if odometer is None:
+        return False, "Odometer reading is required"
+
+    if not isinstance(odometer, int):
+        return False, "Odometer reading must be an integer"
+
+    if odometer < 0:
+        return False, "Odometer reading must be non-negative"
+
+    return True, None
+
+
+def validate_positive_volume(volume: float | None) -> tuple[bool, str | None]:
+    """Validate fuel volume is positive (> 0).
+
+    To be implemented in src/utils/validators.py or src/schemas/fillup.py
+
+    Requirements (FR-031):
+    - Must be strictly positive (> 0)
+
+    Args:
+        volume: Fuel volume in liters
+
+    Returns:
+        Tuple of (is_valid, error_message)
+    """
+    if volume is None:
+        return False, "Fuel volume is required"
+
+    if not isinstance(volume, (int, float)):
+        return False, "Fuel volume must be a number"
+
+    if volume <= 0:
+        return False, "Fuel volume must be greater than 0"
+
+    return True, None
+
+
+def validate_positive_amount(amount: float | None) -> tuple[bool, str | None]:
+    """Validate payment amount is positive (> 0).
+
+    To be implemented in src/utils/validators.py or src/schemas/fillup.py
+
+    Requirements (FR-031):
+    - Must be strictly positive (> 0)
+
+    Args:
+        amount: Payment amount in USD
+
+    Returns:
+        Tuple of (is_valid, error_message)
+    """
+    if amount is None:
+        return False, "Payment amount is required"
+
+    if not isinstance(amount, (int, float)):
+        return False, "Payment amount must be a number"
+
+    if amount <= 0:
+        return False, "Payment amount must be greater than 0"
+
+    return True, None
+
+
+def validate_date_not_future(date_str: str | None) -> tuple[bool, str | None]:
+    """Validate date is not in the future.
+
+    To be implemented in src/utils/validators.py or src/schemas/fillup.py
+
+    Requirements (FR-032):
+    - Date cannot be beyond current date
+
+    Args:
+        date_str: Date string in ISO format (YYYY-MM-DD)
+
+    Returns:
+        Tuple of (is_valid, error_message)
+    """
+    from datetime import datetime, date
+
+    if not date_str:
+        return False, "Date is required"
+
+    try:
+        fillup_date = datetime.strptime(date_str, "%Y-%m-%d").date()
+    except ValueError:
+        return False, "Invalid date format (use YYYY-MM-DD)"
+
+    if fillup_date > date.today():
+        return False, "Date cannot be in the future"
+
+    return True, None
+
+
+def validate_notes_length(notes: str | None, max_length: int = 500) -> tuple[bool, str | None]:
+    """Validate notes length does not exceed maximum.
+
+    To be implemented in src/utils/validators.py or src/schemas/fillup.py
+
+    Requirements (FR-024):
+    - Maximum 500 characters
+
+    Args:
+        notes: Optional notes text
+        max_length: Maximum allowed length (default 500)
+
+    Returns:
+        Tuple of (is_valid, error_message)
+    """
+    if notes is None or notes == "":
+        return True, None  # Notes are optional
+
+    if not isinstance(notes, str):
+        return False, "Notes must be a string"
+
+    if len(notes) > max_length:
+        return False, f"Notes cannot exceed {max_length} characters"
+
+    return True, None
+
+
+# User Story 2: Unit Tests (T059-T063)
+
+
+class TestOdometerValidation:
+    """Test odometer reading validation (T059).
+
+    Requirements:
+    - FR-031: Odometer must be non-negative integer
+    - Must be >= 0
+    """
+
+    def test_valid_odometer_zero(self):
+        """Test odometer reading of 0 is valid."""
+        is_valid, error = validate_odometer_reading(0)
+        assert is_valid is True
+        assert error is None
+
+    def test_valid_odometer_positive(self):
+        """Test positive odometer readings are valid."""
+        is_valid, error = validate_odometer_reading(45000)
+        assert is_valid is True
+        assert error is None
+
+    def test_valid_odometer_large_number(self):
+        """Test large odometer values are valid."""
+        is_valid, error = validate_odometer_reading(999999)
+        assert is_valid is True
+        assert error is None
+
+    def test_invalid_odometer_negative(self):
+        """Test negative odometer readings are invalid."""
+        is_valid, error = validate_odometer_reading(-100)
+        assert is_valid is False
+        assert "non-negative" in error.lower()
+
+    def test_invalid_odometer_none(self):
+        """Test None odometer is invalid."""
+        is_valid, error = validate_odometer_reading(None)
+        assert is_valid is False
+        assert "required" in error.lower()
+
+    def test_invalid_odometer_float(self):
+        """Test float odometer values are invalid (must be integer)."""
+        is_valid, error = validate_odometer_reading(45000.5)
+        assert is_valid is False
+        assert "integer" in error.lower()
+
+    def test_invalid_odometer_string(self):
+        """Test string odometer values are invalid."""
+        is_valid, error = validate_odometer_reading("45000")
+        assert is_valid is False
+        assert "integer" in error.lower()
+
+
+class TestPositiveVolumeValidation:
+    """Test positive volume validation (T060).
+
+    Requirements:
+    - FR-031: Volume must be strictly positive (> 0)
+    """
+
+    def test_valid_volume_decimal(self):
+        """Test valid decimal volume."""
+        is_valid, error = validate_positive_volume(38.50)
+        assert is_valid is True
+        assert error is None
+
+    def test_valid_volume_integer(self):
+        """Test valid integer volume."""
+        is_valid, error = validate_positive_volume(40)
+        assert is_valid is True
+        assert error is None
+
+    def test_valid_volume_small(self):
+        """Test small positive volume."""
+        is_valid, error = validate_positive_volume(0.01)
+        assert is_valid is True
+        assert error is None
+
+    def test_valid_volume_large(self):
+        """Test large volume."""
+        is_valid, error = validate_positive_volume(200.0)
+        assert is_valid is True
+        assert error is None
+
+    def test_invalid_volume_zero(self):
+        """Test zero volume is invalid."""
+        is_valid, error = validate_positive_volume(0)
+        assert is_valid is False
+        assert "greater than 0" in error.lower()
+
+    def test_invalid_volume_negative(self):
+        """Test negative volume is invalid."""
+        is_valid, error = validate_positive_volume(-10.5)
+        assert is_valid is False
+        assert "greater than 0" in error.lower()
+
+    def test_invalid_volume_none(self):
+        """Test None volume is invalid."""
+        is_valid, error = validate_positive_volume(None)
+        assert is_valid is False
+        assert "required" in error.lower()
+
+    def test_invalid_volume_string(self):
+        """Test string volume is invalid."""
+        is_valid, error = validate_positive_volume("38.50")
+        assert is_valid is False
+        assert "number" in error.lower()
+
+
+class TestPositiveAmountValidation:
+    """Test positive amount validation (T061).
+
+    Requirements:
+    - FR-031: Amount must be strictly positive (> 0)
+    """
+
+    def test_valid_amount_decimal(self):
+        """Test valid decimal amount."""
+        is_valid, error = validate_positive_amount(55.00)
+        assert is_valid is True
+        assert error is None
+
+    def test_valid_amount_integer(self):
+        """Test valid integer amount."""
+        is_valid, error = validate_positive_amount(50)
+        assert is_valid is True
+        assert error is None
+
+    def test_valid_amount_small(self):
+        """Test small positive amount."""
+        is_valid, error = validate_positive_amount(0.01)
+        assert is_valid is True
+        assert error is None
+
+    def test_valid_amount_large(self):
+        """Test large amount."""
+        is_valid, error = validate_positive_amount(500.99)
+        assert is_valid is True
+        assert error is None
+
+    def test_invalid_amount_zero(self):
+        """Test zero amount is invalid."""
+        is_valid, error = validate_positive_amount(0)
+        assert is_valid is False
+        assert "greater than 0" in error.lower()
+
+    def test_invalid_amount_negative(self):
+        """Test negative amount is invalid."""
+        is_valid, error = validate_positive_amount(-25.00)
+        assert is_valid is False
+        assert "greater than 0" in error.lower()
+
+    def test_invalid_amount_none(self):
+        """Test None amount is invalid."""
+        is_valid, error = validate_positive_amount(None)
+        assert is_valid is False
+        assert "required" in error.lower()
+
+    def test_invalid_amount_string(self):
+        """Test string amount is invalid."""
+        is_valid, error = validate_positive_amount("55.00")
+        assert is_valid is False
+        assert "number" in error.lower()
+
+
+class TestDateValidation:
+    """Test date not in future validation (T062).
+
+    Requirements:
+    - FR-032: Date cannot be in the future
+    """
+
+    def test_valid_date_today(self):
+        """Test today's date is valid."""
+        from datetime import date
+        today = date.today().strftime("%Y-%m-%d")
+        is_valid, error = validate_date_not_future(today)
+        assert is_valid is True
+        assert error is None
+
+    def test_valid_date_past(self):
+        """Test past dates are valid."""
+        is_valid, error = validate_date_not_future("2025-01-15")
+        assert is_valid is True
+        assert error is None
+
+    def test_valid_date_far_past(self):
+        """Test dates far in the past are valid."""
+        is_valid, error = validate_date_not_future("2020-01-01")
+        assert is_valid is True
+        assert error is None
+
+    def test_invalid_date_future(self):
+        """Test future dates are invalid."""
+        is_valid, error = validate_date_not_future("2030-12-31")
+        assert is_valid is False
+        assert "future" in error.lower()
+
+    def test_invalid_date_tomorrow(self):
+        """Test tomorrow's date is invalid."""
+        from datetime import date, timedelta
+        tomorrow = (date.today() + timedelta(days=1)).strftime("%Y-%m-%d")
+        is_valid, error = validate_date_not_future(tomorrow)
+        assert is_valid is False
+        assert "future" in error.lower()
+
+    def test_invalid_date_format(self):
+        """Test invalid date format."""
+        is_valid, error = validate_date_not_future("01/15/2025")
+        assert is_valid is False
+        assert "format" in error.lower()
+
+    def test_invalid_date_string(self):
+        """Test invalid date string."""
+        is_valid, error = validate_date_not_future("not-a-date")
+        assert is_valid is False
+        assert "format" in error.lower()
+
+    def test_invalid_date_none(self):
+        """Test None date is invalid."""
+        is_valid, error = validate_date_not_future(None)
+        assert is_valid is False
+        assert "required" in error.lower()
+
+    def test_invalid_date_empty_string(self):
+        """Test empty string date is invalid."""
+        is_valid, error = validate_date_not_future("")
+        assert is_valid is False
+        assert "required" in error.lower()
+
+
+class TestNotesLengthValidation:
+    """Test notes length validation (T063).
+
+    Requirements:
+    - FR-024: Maximum 500 characters
+    """
+
+    def test_valid_notes_short(self):
+        """Test short notes are valid."""
+        is_valid, error = validate_notes_length("First fill-up")
+        assert is_valid is True
+        assert error is None
+
+    def test_valid_notes_empty(self):
+        """Test empty notes are valid (optional field)."""
+        is_valid, error = validate_notes_length("")
+        assert is_valid is True
+        assert error is None
+
+    def test_valid_notes_none(self):
+        """Test None notes are valid (optional field)."""
+        is_valid, error = validate_notes_length(None)
+        assert is_valid is True
+        assert error is None
+
+    def test_valid_notes_max_length(self):
+        """Test notes at exactly 500 characters are valid."""
+        notes = "a" * 500
+        is_valid, error = validate_notes_length(notes)
+        assert is_valid is True
+        assert error is None
+
+    def test_valid_notes_with_special_chars(self):
+        """Test notes with special characters are valid."""
+        is_valid, error = validate_notes_length("Premium fuel for highway trip! Cost: $55.00")
+        assert is_valid is True
+        assert error is None
+
+    def test_valid_notes_multiline(self):
+        """Test multiline notes are valid."""
+        notes = "Line 1\nLine 2\nLine 3"
+        is_valid, error = validate_notes_length(notes)
+        assert is_valid is True
+        assert error is None
+
+    def test_invalid_notes_too_long(self):
+        """Test notes exceeding 500 characters are invalid."""
+        notes = "a" * 501
+        is_valid, error = validate_notes_length(notes)
+        assert is_valid is False
+        assert "500" in error
+        assert "exceed" in error.lower()
+
+    def test_invalid_notes_much_too_long(self):
+        """Test very long notes are invalid."""
+        notes = "a" * 1000
+        is_valid, error = validate_notes_length(notes)
+        assert is_valid is False
+        assert "500" in error
+
+    def test_invalid_notes_wrong_type(self):
+        """Test non-string notes are invalid."""
+        is_valid, error = validate_notes_length(12345)
+        assert is_valid is False
+        assert "string" in error.lower()
+
+    def test_notes_length_custom_max(self):
+        """Test custom maximum length."""
+        is_valid, error = validate_notes_length("test", max_length=3)
+        assert is_valid is False
+        assert "3" in error
+
+        is_valid, error = validate_notes_length("abc", max_length=3)
+        assert is_valid is True
+        assert error is None

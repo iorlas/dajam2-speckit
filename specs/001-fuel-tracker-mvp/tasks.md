@@ -127,37 +127,37 @@
 
 ### Unit Tests for User Story 2 (REQUIRED - Test First!)
 
-- [ ] T059 [P] [US2] Unit test for odometer validation (non-negative, integer) in `backend/tests/unit/test_validators.py`
-- [ ] T060 [P] [US2] Unit test for positive volume validation (liters > 0) in `backend/tests/unit/test_validators.py`
-- [ ] T061 [P] [US2] Unit test for positive amount validation (USD > 0) in `backend/tests/unit/test_validators.py`
-- [ ] T062 [P] [US2] Unit test for date validation (not in future) in `backend/tests/unit/test_validators.py`
-- [ ] T063 [P] [US2] Unit test for notes length validation (max 500 chars) in `backend/tests/unit/test_validators.py`
+- [X] T059 [P] [US2] Unit test for odometer validation (non-negative, integer) in `backend/tests/unit/test_validators.py`
+- [X] T060 [P] [US2] Unit test for positive volume validation (liters > 0) in `backend/tests/unit/test_validators.py`
+- [X] T061 [P] [US2] Unit test for positive amount validation (USD > 0) in `backend/tests/unit/test_validators.py`
+- [X] T062 [P] [US2] Unit test for date validation (not in future) in `backend/tests/unit/test_validators.py`
+- [X] T063 [P] [US2] Unit test for notes length validation (max 500 chars) in `backend/tests/unit/test_validators.py`
 
 ### Integration Tests for User Story 2 (REQUIRED - Test First!)
 
-- [ ] T064 [P] [US2] Integration test for creating first fill-up (baseline entry, no metrics) in `backend/tests/integration/test_fillup_crud.py`
-- [ ] T065 [P] [US2] Integration test for fill-up with missing required fields (validation errors) in `backend/tests/integration/test_fillup_crud.py`
-- [ ] T066 [P] [US2] Integration test for listing fill-ups with pagination in `backend/tests/integration/test_fillup_crud.py`
-- [ ] T067 [P] [US2] Integration test for fill-up tenant isolation (user can only see their own fill-ups) in `backend/tests/integration/test_fillup_crud.py`
+- [X] T064 [P] [US2] Integration test for creating first fill-up (baseline entry, no metrics) in `backend/tests/integration/test_fillup_crud.py`
+- [X] T065 [P] [US2] Integration test for fill-up with missing required fields (validation errors) in `backend/tests/integration/test_fillup_crud.py`
+- [X] T066 [P] [US2] Integration test for listing fill-ups with pagination in `backend/tests/integration/test_fillup_crud.py`
+- [X] T067 [P] [US2] Integration test for fill-up tenant isolation (user can only see their own fill-ups) in `backend/tests/integration/test_fillup_crud.py`
 
 ### Backend Implementation for User Story 2
 
-- [ ] T068 [US2] Create FillUp model in `backend/src/models/fillup.py` with vehicle_id FK, date, odometer_reading, station, brand, grade, quantity_liters, total_amount_usd, notes
-- [ ] T069 [P] [US2] Create Pydantic schemas for fill-ups in `backend/src/schemas/fillup.py` (CreateFillUpRequest, FillUpResponse, UpdateFillUpRequest, FillUpListResponse)
-- [ ] T070 [US2] Implement fill-up service in `backend/src/services/fillup.py` with create, list, get methods and tenant isolation (depends on T068)
-- [ ] T071 [US2] Add validation logic for fill-up fields in fill-up service (odometer >= 0, liters > 0, amount > 0, date <= today) (depends on T070)
-- [ ] T072 [US2] Implement fill-up endpoints in `backend/src/api/fillups.py` (GET /fillups with filters and pagination, POST /fillups, GET /fillups/{id})
+- [X] T068 [US2] Create FillUp model in `backend/src/models/fillup.py` with vehicle_id FK, date, odometer_reading, station, brand, grade, quantity_liters, total_amount_usd, notes
+- [X] T069 [P] [US2] Create Pydantic schemas for fill-ups in `backend/src/schemas/fillup.py` (CreateFillUpRequest, FillUpResponse, UpdateFillUpRequest, FillUpListResponse)
+- [X] T070 [US2] Implement fill-up service in `backend/src/services/fillup.py` with create, list, get methods and tenant isolation (depends on T068)
+- [X] T071 [US2] Add validation logic for fill-up fields in fill-up service (odometer >= 0, liters > 0, amount > 0, date <= today) (depends on T070)
+- [X] T072 [US2] Implement fill-up endpoints in `backend/src/api/fillups.py` (GET /fillups with filters and pagination, POST /fillups, GET /fillups/{id})
 
 ### Frontend Implementation for User Story 2
 
-- [ ] T073 [P] [US2] Create History page in `frontend/src/pages/History.jsx` with fill-up list, filters, and pagination
-- [ ] T074 [P] [US2] Create AddFillUp page in `frontend/src/pages/AddFillUp.jsx` with form for all required fields
-- [ ] T075 [P] [US2] Create FillUpForm component in `frontend/src/components/forms/FillUpForm.jsx` with vehicle selector, date, odometer, station, brand, grade, liters, amount, notes fields
-- [ ] T076 [P] [US2] Create fillup service functions in `frontend/src/services/fillups.js` (listFillUps, createFillUp, getFillUp API calls)
-- [ ] T077 [US2] Wire up add fill-up form to API with inline validation in AddFillUp page (depends on T074, T076)
-- [ ] T078 [US2] Wire up history list to API with filtering and pagination in History page (depends on T073, T076)
-- [ ] T079 [US2] Add persistent "Add Fill-Up" button to layout header (depends on T027)
-- [ ] T080 [US2] Add mobile-responsive styling to fill-up forms and history using TailwindCSS
+- [X] T073 [P] [US2] Create History page in `frontend/src/pages/History.jsx` with fill-up list, filters, and pagination
+- [X] T074 [P] [US2] Create AddFillUp page in `frontend/src/pages/AddFillUp.jsx` with form for all required fields
+- [X] T075 [P] [US2] Create FillUpForm component in `frontend/src/components/forms/FillUpForm.jsx` with vehicle selector, date, odometer, station, brand, grade, liters, amount, notes fields
+- [X] T076 [P] [US2] Create fillup service functions in `frontend/src/services/fillups.js` (listFillUps, createFillUp, getFillUp API calls)
+- [X] T077 [US2] Wire up add fill-up form to API with inline validation in AddFillUp page (depends on T074, T076)
+- [X] T078 [US2] Wire up history list to API with filtering and pagination in History page (depends on T073, T076)
+- [X] T079 [US2] Add persistent "Add Fill-Up" button to layout header (depends on T027)
+- [X] T080 [US2] Add mobile-responsive styling to fill-up forms and history using TailwindCSS
 
 **Checkpoint**: User Story 2 complete - users can record their first fill-up. Baseline data captured.
 

@@ -26,7 +26,15 @@
       "Bash(fi)",
       "Bash(curl:*)",
       "Bash(python3:*)",
-      "Bash(find:*)"
+      "Bash(find:*)",
+      "Bash(python -m pytest tests/unit/test_validators.py::TestOdometerValidation -v)",
+      "Bash(pip install:*)",
+      "Bash(pip3 install:*)",
+      "Bash(pip3 freeze:*)",
+      "Bash(xargs pip3 uninstall:*)",
+      "Bash(source:*)",
+      "Bash(pip freeze)",
+      "Bash(python:*)"
     ],
     "deny": [],
     "ask": []

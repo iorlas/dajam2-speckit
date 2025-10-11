@@ -20,6 +20,10 @@ import { SignUp } from './pages/SignUp';
 import { Dashboard } from './pages/Dashboard';
 import { Vehicles } from './pages/Vehicles';
 
+// Implemented pages (Phase 4 - User Story 2)
+import { History } from './pages/History';
+import { AddFillUp } from './pages/AddFillUp';
+
 // Placeholder components for future user stories
 const PlaceholderPage = ({ title }) => (
   <div className="min-h-screen bg-gray-100 flex items-center justify-center">
@@ -29,15 +33,13 @@ const PlaceholderPage = ({ title }) => (
         Coming in future user stories
       </p>
       <p className="text-sm text-gray-500">
-        This page will be implemented in Phase 4+ (User Stories 2-9)
+        This page will be implemented in Phase 5+ (User Stories 3-9)
       </p>
     </div>
   </div>
 );
 
 // Placeholder components for pages not yet implemented
-const History = () => <PlaceholderPage title="Fill-Up History" />;
-const AddFillUp = () => <PlaceholderPage title="Add Fill-Up" />;
 const EditFillUp = () => <PlaceholderPage title="Edit Fill-Up" />;
 const EditVehicle = () => <PlaceholderPage title="Edit Vehicle" />;
 const Settings = () => <PlaceholderPage title="Settings" />;

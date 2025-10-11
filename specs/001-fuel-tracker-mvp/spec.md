@@ -15,6 +15,11 @@
 - Q: What pagination approach for history list? → A: Traditional pagination with page numbers (25 entries per page)
 - Q: What is the default unit system? → A: Metric (km, liters) - users can switch to imperial
 - Q: How should fuel brand and grade be entered? → A: Free text input
+- Q: How should the history list be sorted? → A: By date descending (newest first), with filters (date range, brand, grade, station, vehicle) always visible
+- Q: What elements should the reusable top-bar contain? → A: Logo, main navigation links (Dashboard, History, Statistics), vehicle selector, user menu (settings, logout)
+- Q: What data should be visible in each row of the history list? → A: Comprehensive table with columns: date, odometer, station, brand/grade, liters, amount paid, unit price, consumption (L/100km or MPG), distance since last
+- Q: How should users access edit and delete actions for fill-ups in the history list? → A: Actions column with edit and delete icon buttons in each row
+- Q: How should the Add Fill-Up form be presented when the user clicks the button? → A: Navigate to separate dedicated page with the fill-up entry form
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -218,7 +223,10 @@ A privacy-conscious user wants to download their data or delete their account pe
 - **FR-025**: System MUST allow users to edit their own fill-up entries
 - **FR-026**: System MUST allow users to delete their own fill-up entries
 - **FR-027**: System MUST display fill-up history sorted by date (descending - newest first)
+- **FR-027a**: System MUST display fill-up history as a comprehensive table with columns: date, odometer reading, station name, fuel brand, fuel grade, quantity (liters or gallons per user preference), total amount paid, unit price (per liter or gallon), consumption (L/100km or MPG), distance since last fill-up
+- **FR-027b**: System MUST include an actions column in the history table with edit and delete icon buttons for each fill-up entry
 - **FR-028**: System MUST provide filtering for history by date range, brand, grade, station, and vehicle
+- **FR-028a**: System MUST display filter controls prominently and persistently on the history page (filters are not optional or hidden)
 - **FR-029**: System MUST implement traditional pagination with page numbers for history (25 entries per page)
 - **FR-030**: System MUST validate that odometer readings are greater than the previous reading for the same vehicle
 - **FR-031**: System MUST prevent negative or zero values for liters and amount paid
@@ -274,11 +282,19 @@ A privacy-conscious user wants to download their data or delete their account pe
 
 - **FR-067**: System MUST provide inline validation and helper text on fill-up entry forms
 - **FR-068**: System MUST display computed metrics (unit price, consumption) on fill-up forms as user enters data
-- **FR-069**: System MUST provide a persistent "Add Fill-Up" button accessible from main screens
+- **FR-069**: System MUST provide a persistent "Add Fill-Up" button accessible from main screens that navigates to a dedicated fill-up entry page
 - **FR-070**: System MUST provide tooltips or glossary explaining metrics (e.g., "L/100km: lower is better")
 - **FR-071**: System MUST be responsive for mobile devices (minimum 360px width) and desktop (minimum 1280px width)
 - **FR-072**: System MUST support the latest two major versions of Chrome browser
 - **FR-073**: System MUST provide Terms of Service and Privacy Policy pages
+
+#### Layout & Navigation
+
+- **FR-074**: System MUST display a consistent top-bar navigation component across all authenticated screens
+- **FR-075**: Top-bar MUST include application logo/name, main navigation links (Dashboard, History, Statistics), vehicle selector dropdown, and user menu (Settings, Logout)
+- **FR-076**: System MUST ensure the top-bar layout component is defined once and reused without duplication across all screens
+- **FR-077**: Vehicle selector in top-bar MUST display currently selected vehicle and allow switching between user's vehicles or viewing all vehicles
+- **FR-078**: User menu in top-bar MUST provide access to Settings page and Logout action
 
 ### Key Entities
 
