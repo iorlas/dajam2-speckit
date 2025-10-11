@@ -43,22 +43,22 @@
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
 - [X] T011 [Foundation] Setup Alembic migrations framework in `backend/alembic/` with env.py and script.py.mako
-- [ ] T012 [P] [Foundation] Create database connection module in `backend/src/db/session.py` with SQLAlchemy engine and session factory
-- [ ] T013 [P] [Foundation] Create base SQLAlchemy model in `backend/src/models/__init__.py` with declarative_base
-- [ ] T014 [Foundation] Create initial Alembic migration for User, Vehicle, FillUp tables with constraints (foreign keys, CHECK constraints, indexes) in `backend/alembic/versions/001_initial_schema.py`
-- [ ] T015 [P] [Foundation] Implement password hashing utilities (bcrypt) in `backend/src/auth/password.py`
-- [ ] T016 [P] [Foundation] Implement session management middleware in `backend/src/auth/session.py` with HTTP-only cookie configuration
-- [ ] T017 [P] [Foundation] Create authentication dependency injection helpers in `backend/src/auth/dependencies.py` for get_current_user
+- [X] T012 [P] [Foundation] Create database connection module in `backend/src/db/session.py` with SQLAlchemy engine and session factory
+- [X] T013 [P] [Foundation] Create base SQLAlchemy model in `backend/src/models/__init__.py` with declarative_base
+- [X] T014 [Foundation] Create initial Alembic migration for User, Vehicle, FillUp tables with constraints (foreign keys, CHECK constraints, indexes) in `backend/alembic/versions/001_initial_schema.py`
+- [X] T015 [P] [Foundation] Implement password hashing utilities (bcrypt) in `backend/src/auth/password.py`
+- [X] T016 [P] [Foundation] Implement session management middleware in `backend/src/auth/session.py` with HTTP-only cookie configuration
+- [X] T017 [P] [Foundation] Create authentication dependency injection helpers in `backend/src/auth/dependencies.py` for get_current_user
 - [X] T018 [Foundation] Setup FastAPI app initialization in `backend/src/main.py` with CORS, middleware, and health endpoint
-- [ ] T019 [P] [Foundation] Create error handling middleware in `backend/src/api/errors.py` for consistent error responses
-- [ ] T020 [P] [Foundation] Setup logging configuration in `backend/src/utils/logging.py` with correlation IDs
-- [ ] T021 [P] [Foundation] Create environment configuration module in `backend/src/config.py` for DATABASE_URL, SESSION_SECRET, etc.
-- [ ] T022 [P] [Foundation] Create API router initialization in `backend/src/api/__init__.py` with versioned routes (/api/v1)
-- [ ] T023 [P] [Foundation] Setup frontend API client wrapper in `frontend/src/services/api.js` with Axios and error handling
-- [ ] T024 [P] [Foundation] Create React Router configuration in `frontend/src/App.jsx` with route structure for 8 screens
-- [ ] T025 [P] [Foundation] Create authentication context provider in `frontend/src/contexts/AuthContext.jsx` for user session state
-- [ ] T026 [P] [Foundation] Create preferences context provider in `frontend/src/contexts/PreferencesContext.jsx` for unit settings
-- [ ] T027 [P] [Foundation] Create base layout component in `frontend/src/components/layout/Layout.jsx` with header and navigation
+- [X] T019 [P] [Foundation] Create error handling middleware in `backend/src/api/errors.py` for consistent error responses
+- [X] T020 [P] [Foundation] Setup logging configuration in `backend/src/utils/logging.py` with correlation IDs
+- [X] T021 [P] [Foundation] Create environment configuration module in `backend/src/config.py` for DATABASE_URL, SESSION_SECRET, etc.
+- [X] T022 [P] [Foundation] Create API router initialization in `backend/src/api/__init__.py` with versioned routes (/api/v1)
+- [X] T023 [P] [Foundation] Setup frontend API client wrapper in `frontend/src/services/api.js` with Axios and error handling
+- [X] T024 [P] [Foundation] Create React Router configuration in `frontend/src/App.jsx` with route structure for 8 screens
+- [X] T025 [P] [Foundation] Create authentication context provider in `frontend/src/contexts/AuthContext.jsx` for user session state
+- [X] T026 [P] [Foundation] Create preferences context provider in `frontend/src/contexts/PreferencesContext.jsx` for unit settings
+- [X] T027 [P] [Foundation] Create base layout component in `frontend/src/components/layout/Layout.jsx` with header and navigation
 
 **Checkpoint**: Foundation ready - user story implementation can now begin in parallel
 
@@ -74,46 +74,46 @@
 
 **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
 
-- [ ] T028 [P] [US1] Unit test for password hashing and verification in `backend/tests/unit/test_auth.py`
-- [ ] T029 [P] [US1] Unit test for email validation in `backend/tests/unit/test_validators.py`
-- [ ] T030 [P] [US1] Unit test for password policy validation (8+ chars, 1 letter, 1 number) in `backend/tests/unit/test_validators.py`
+- [X] T028 [P] [US1] Unit test for password hashing and verification in `backend/tests/unit/test_auth.py`
+- [X] T029 [P] [US1] Unit test for email validation in `backend/tests/unit/test_validators.py`
+- [X] T030 [P] [US1] Unit test for password policy validation (8+ chars, 1 letter, 1 number) in `backend/tests/unit/test_validators.py`
 
 ### Integration Tests for User Story 1 (REQUIRED - Test First!)
 
-- [ ] T031 [P] [US1] Integration test for sign-up flow (create account, auto sign-in) in `backend/tests/integration/test_auth_flow.py`
-- [ ] T032 [P] [US1] Integration test for sign-in with valid credentials in `backend/tests/integration/test_auth_flow.py`
-- [ ] T033 [P] [US1] Integration test for sign-out (session invalidation) in `backend/tests/integration/test_auth_flow.py`
-- [ ] T034 [P] [US1] Integration test for vehicle creation in `backend/tests/integration/test_vehicle_crud.py`
-- [ ] T035 [P] [US1] Integration test for listing user's vehicles in `backend/tests/integration/test_vehicle_crud.py`
-- [ ] T036 [P] [US1] Integration test for tenant isolation (user can only see their own vehicles) in `backend/tests/integration/test_vehicle_crud.py`
+- [X] T031 [P] [US1] Integration test for sign-up flow (create account, auto sign-in) in `backend/tests/integration/test_auth_flow.py`
+- [X] T032 [P] [US1] Integration test for sign-in with valid credentials in `backend/tests/integration/test_auth_flow.py`
+- [X] T033 [P] [US1] Integration test for sign-out (session invalidation) in `backend/tests/integration/test_auth_flow.py`
+- [X] T034 [P] [US1] Integration test for vehicle creation in `backend/tests/integration/test_vehicle_crud.py`
+- [X] T035 [P] [US1] Integration test for listing user's vehicles in `backend/tests/integration/test_vehicle_crud.py`
+- [X] T036 [P] [US1] Integration test for tenant isolation (user can only see their own vehicles) in `backend/tests/integration/test_vehicle_crud.py`
 
 ### Backend Implementation for User Story 1
 
-- [ ] T037 [P] [US1] Create User model in `backend/src/models/user.py` with email, password_hash, display_name, preferences, timestamps
-- [ ] T038 [P] [US1] Create Vehicle model in `backend/src/models/vehicle.py` with user_id FK, name, make, model, year, fuel_type
-- [ ] T039 [P] [US1] Create Pydantic schemas for auth in `backend/src/schemas/auth.py` (SignUpRequest, SignInRequest, UserResponse)
-- [ ] T040 [P] [US1] Create Pydantic schemas for vehicles in `backend/src/schemas/vehicle.py` (CreateVehicleRequest, VehicleResponse, UpdateVehicleRequest)
-- [ ] T041 [US1] Implement auth service in `backend/src/services/auth.py` with sign_up, sign_in, sign_out methods (depends on T037)
-- [ ] T042 [US1] Implement vehicle service in `backend/src/services/vehicle.py` with create, list, get, update, delete methods (depends on T038)
-- [ ] T043 [US1] Implement auth endpoints in `backend/src/api/auth.py` (POST /auth/signup, POST /auth/signin, POST /auth/signout, GET /auth/session)
-- [ ] T044 [US1] Implement vehicle endpoints in `backend/src/api/vehicles.py` (GET /vehicles, POST /vehicles, GET /vehicles/{id}, PATCH /vehicles/{id}, DELETE /vehicles/{id})
-- [ ] T045 [US1] Add validation for email uniqueness and password policy in auth service (depends on T041)
-- [ ] T046 [US1] Add validation for vehicle name required and user ownership in vehicle service (depends on T042)
+- [X] T037 [P] [US1] Create User model in `backend/src/models/user.py` with email, password_hash, display_name, preferences, timestamps
+- [X] T038 [P] [US1] Create Vehicle model in `backend/src/models/vehicle.py` with user_id FK, name, make, model, year, fuel_type
+- [X] T039 [P] [US1] Create Pydantic schemas for auth in `backend/src/schemas/auth.py` (SignUpRequest, SignInRequest, UserResponse)
+- [X] T040 [P] [US1] Create Pydantic schemas for vehicles in `backend/src/schemas/vehicle.py` (CreateVehicleRequest, VehicleResponse, UpdateVehicleRequest)
+- [X] T041 [US1] Implement auth service in `backend/src/services/auth.py` with sign_up, sign_in, sign_out methods (depends on T037)
+- [X] T042 [US1] Implement vehicle service in `backend/src/services/vehicle.py` with create, list, get, update, delete methods (depends on T038)
+- [X] T043 [US1] Implement auth endpoints in `backend/src/api/auth.py` (POST /auth/signup, POST /auth/signin, POST /auth/signout, GET /auth/session)
+- [X] T044 [US1] Implement vehicle endpoints in `backend/src/api/vehicles.py` (GET /vehicles, POST /vehicles, GET /vehicles/{id}, PATCH /vehicles/{id}, DELETE /vehicles/{id})
+- [X] T045 [US1] Add validation for email uniqueness and password policy in auth service (depends on T041)
+- [X] T046 [US1] Add validation for vehicle name required and user ownership in vehicle service (depends on T042)
 
 ### Frontend Implementation for User Story 1
 
-- [ ] T047 [P] [US1] Create SignUp page in `frontend/src/pages/SignUp.jsx` with email/password form and validation
-- [ ] T048 [P] [US1] Create SignIn page in `frontend/src/pages/SignIn.jsx` with email/password form
-- [ ] T049 [P] [US1] Create Vehicles page in `frontend/src/pages/Vehicles.jsx` with vehicle list and add vehicle button
-- [ ] T050 [P] [US1] Create Dashboard page skeleton in `frontend/src/pages/Dashboard.jsx` (empty state for now)
-- [ ] T051 [P] [US1] Create VehicleForm component in `frontend/src/components/forms/VehicleForm.jsx` with name, make, model, year, fuel type fields
-- [ ] T052 [P] [US1] Create auth service functions in `frontend/src/services/auth.js` (signUp, signIn, signOut, getSession API calls)
-- [ ] T053 [P] [US1] Create vehicle service functions in `frontend/src/services/vehicles.js` (listVehicles, createVehicle, updateVehicle, deleteVehicle API calls)
-- [ ] T054 [US1] Implement protected route wrapper in `frontend/src/components/ProtectedRoute.jsx` using AuthContext
-- [ ] T055 [US1] Wire up sign-up form to API with inline validation in SignUp page (depends on T047, T052)
-- [ ] T056 [US1] Wire up sign-in form to API with error handling in SignIn page (depends on T048, T052)
-- [ ] T057 [US1] Wire up vehicle list to API in Vehicles page (depends on T049, T053)
-- [ ] T058 [US1] Add mobile-responsive styling (360px breakpoint) to auth and vehicle pages using TailwindCSS
+- [X] T047 [P] [US1] Create SignUp page in `frontend/src/pages/SignUp.jsx` with email/password form and validation
+- [X] T048 [P] [US1] Create SignIn page in `frontend/src/pages/SignIn.jsx` with email/password form
+- [X] T049 [P] [US1] Create Vehicles page in `frontend/src/pages/Vehicles.jsx` with vehicle list and add vehicle button
+- [X] T050 [P] [US1] Create Dashboard page skeleton in `frontend/src/pages/Dashboard.jsx` (empty state for now)
+- [X] T051 [P] [US1] Create VehicleForm component in `frontend/src/components/forms/VehicleForm.jsx` with name, make, model, year, fuel type fields
+- [X] T052 [P] [US1] Create auth service functions in `frontend/src/services/auth.js` (signUp, signIn, signOut, getSession API calls)
+- [X] T053 [P] [US1] Create vehicle service functions in `frontend/src/services/vehicles.js` (listVehicles, createVehicle, updateVehicle, deleteVehicle API calls)
+- [X] T054 [US1] Implement protected route wrapper in `frontend/src/components/ProtectedRoute.jsx` using AuthContext
+- [X] T055 [US1] Wire up sign-up form to API with inline validation in SignUp page (depends on T047, T052)
+- [X] T056 [US1] Wire up sign-in form to API with error handling in SignIn page (depends on T048, T052)
+- [X] T057 [US1] Wire up vehicle list to API in Vehicles page (depends on T049, T053)
+- [X] T058 [US1] Add mobile-responsive styling (360px breakpoint) to auth and vehicle pages using TailwindCSS
 
 **Checkpoint**: User Story 1 complete - users can sign up, sign in, add vehicles. Test independently before proceeding.
 

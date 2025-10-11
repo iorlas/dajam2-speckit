@@ -1,35 +1,132 @@
-import { useState } from 'react'
+/**
+ * Main App component with routing and context providers.
+ *
+ * Provides:
+ * - React Router for navigation
+ * - Auth context for user session
+ * - Preferences context for unit settings
+ * - Route structure for all 8 screens
+ */
+
+import React from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from './contexts/AuthContext';
+import { PreferencesProvider } from './contexts/PreferencesContext';
+import { ProtectedRoute } from './components/ProtectedRoute';
+
+// Implemented pages (Phase 3 - User Story 1)
+import { SignIn } from './pages/SignIn';
+import { SignUp } from './pages/SignUp';
+import { Dashboard } from './pages/Dashboard';
+import { Vehicles } from './pages/Vehicles';
+
+// Placeholder components for future user stories
+const PlaceholderPage = ({ title }) => (
+  <div className="min-h-screen bg-gray-100 flex items-center justify-center">
+    <div className="max-w-md w-full text-center bg-white rounded-lg shadow p-8">
+      <h1 className="text-3xl font-bold text-gray-800 mb-4">{title}</h1>
+      <p className="text-gray-600 mb-4">
+        Coming in future user stories
+      </p>
+      <p className="text-sm text-gray-500">
+        This page will be implemented in Phase 4+ (User Stories 2-9)
+      </p>
+    </div>
+  </div>
+);
+
+// Placeholder components for pages not yet implemented
+const History = () => <PlaceholderPage title="Fill-Up History" />;
+const AddFillUp = () => <PlaceholderPage title="Add Fill-Up" />;
+const EditFillUp = () => <PlaceholderPage title="Edit Fill-Up" />;
+const EditVehicle = () => <PlaceholderPage title="Edit Vehicle" />;
+const Settings = () => <PlaceholderPage title="Settings" />;
+const BrandComparison = () => <PlaceholderPage title="Brand Comparison" />;
 
 function App() {
-  const [message, setMessage] = useState('Loading...')
-
-  // Test API connection
-  const testAPI = async () => {
-    try {
-      const response = await fetch('http://localhost:8000/health')
-      const data = await response.json()
-      setMessage(`Backend: ${data.status}`)
-    } catch (error) {
-      setMessage('Backend connection failed')
-    }
-  }
-
   return (
-    <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-      <div className="card max-w-md w-full">
-        <h1 className="text-3xl font-bold text-gray-800 mb-4">
-          Fuel Tracker MVP
-        </h1>
-        <p className="text-gray-600 mb-4">
-          Phase 1: Setup Complete ✅
-        </p>
-        <button onClick={testAPI} className="btn-primary w-full">
-          Test Backend Connection
-        </button>
-        <p className="mt-4 text-sm text-gray-700">{message}</p>
-      </div>
-    </div>
-  )
+    <BrowserRouter>
+      <AuthProvider>
+        <PreferencesProvider>
+          <Routes>
+            {/* Public routes */}
+            <Route path="/signin" element={<SignIn />} />
+            <Route path="/signup" element={<SignUp />} />
+
+            {/* Protected routes (require authentication) */}
+            <Route
+              path="/"
+              element={
+                <ProtectedRoute>
+                  <Dashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="/dashboard" element={<Navigate to="/" replace />} />
+            <Route
+              path="/history"
+              element={
+                <ProtectedRoute>
+                  <History />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/fillups/add"
+              element={
+                <ProtectedRoute>
+                  <AddFillUp />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/fillups/:id/edit"
+              element={
+                <ProtectedRoute>
+                  <EditFillUp />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/vehicles"
+              element={
+                <ProtectedRoute>
+                  <Vehicles />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/vehicles/:id/edit"
+              element={
+                <ProtectedRoute>
+                  <EditVehicle />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/settings"
+              element={
+                <ProtectedRoute>
+                  <Settings />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/comparison"
+              element={
+                <ProtectedRoute>
+                  <BrandComparison />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Catch-all redirect to dashboard */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </PreferencesProvider>
+      </AuthProvider>
+    </BrowserRouter>
+  );
 }
 
-export default App
+export default App;

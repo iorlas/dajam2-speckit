@@ -6,7 +6,15 @@ from sqlalchemy import engine_from_config, pool
 from alembic import context
 
 # Import your models' Base here
-# from src.models import Base
+# Make sure all models are imported for autogenerate to work
+import sys
+from pathlib import Path
+
+# Add the backend/src directory to Python path
+backend_dir = Path(__file__).resolve().parent.parent / "src"
+sys.path.insert(0, str(backend_dir))
+
+from models import Base
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -22,9 +30,8 @@ config.set_main_option("sqlalchemy.url", os.getenv("DATABASE_URL", "sqlite:///./
 
 # add your model's MetaData object here
 # for 'autogenerate' support
-# from myapp import mymodel
-# target_metadata = mymodel.Base.metadata
-target_metadata = None
+# This enables Alembic to detect model changes and generate migrations
+target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:
