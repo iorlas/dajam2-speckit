@@ -37,7 +37,9 @@
       "Bash(python:*)",
       "Bash(alembic upgrade:*)",
       "Bash(alembic current:*)",
-      "Bash(git add:*)"
+      "Bash(git add:*)",
+      "Bash(git checkout:*)",
+      "Bash(git commit:*)"
     ],
     "deny": [],
     "ask": []
