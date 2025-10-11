@@ -13,5 +13,6 @@ Base = declarative_base()
 from .user import User, DistanceUnit, VolumeUnit
 from .vehicle import Vehicle
 from .fillup import FillUp
+from .session import Session
 
-__all__ = ["Base", "User", "Vehicle", "FillUp", "DistanceUnit", "VolumeUnit"]
+__all__ = ["Base", "User", "Vehicle", "FillUp", "Session", "DistanceUnit", "VolumeUnit"]

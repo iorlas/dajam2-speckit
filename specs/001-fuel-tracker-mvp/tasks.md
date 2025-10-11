@@ -214,39 +214,39 @@
 
 ### Unit Tests for User Story 4 (REQUIRED - Test First!)
 
-- [ ] T100 [P] [US4] Unit test for rolling average consumption calculation (30/90 day window) in `backend/tests/unit/test_calculations.py`
-- [ ] T101 [P] [US4] Unit test for rolling average cost per liter calculation in `backend/tests/unit/test_calculations.py`
-- [ ] T102 [P] [US4] Unit test for total spend aggregation in `backend/tests/unit/test_calculations.py`
-- [ ] T103 [P] [US4] Unit test for total distance aggregation in `backend/tests/unit/test_calculations.py`
-- [ ] T104 [P] [US4] Unit test for average distance per day calculation in `backend/tests/unit/test_calculations.py`
-- [ ] T105 [P] [US4] Unit test for filtering by date range (last 30/90 days, year-to-date, custom) in `backend/tests/unit/test_calculations.py`
+- [X] T100 [P] [US4] Unit test for rolling average consumption calculation (30/90 day window) in `backend/tests/unit/test_calculations.py`
+- [X] T101 [P] [US4] Unit test for rolling average cost per liter calculation in `backend/tests/unit/test_calculations.py`
+- [X] T102 [P] [US4] Unit test for total spend aggregation in `backend/tests/unit/test_calculations.py`
+- [X] T103 [P] [US4] Unit test for total distance aggregation in `backend/tests/unit/test_calculations.py`
+- [X] T104 [P] [US4] Unit test for average distance per day calculation in `backend/tests/unit/test_calculations.py`
+- [X] T105 [P] [US4] Unit test for filtering by date range (last 30/90 days, year-to-date, custom) in `backend/tests/unit/test_calculations.py`
 
 ### Integration Tests for User Story 4 (REQUIRED - Test First!)
 
-- [ ] T106 [P] [US4] Integration test for dashboard statistics endpoint with multiple fill-ups in `backend/tests/integration/test_statistics.py`
-- [ ] T107 [P] [US4] Integration test for dashboard with empty period (no fill-ups) returning null summary in `backend/tests/integration/test_statistics.py`
-- [ ] T108 [P] [US4] Integration test for period selector (last 30/90 days, year-to-date) in `backend/tests/integration/test_statistics.py`
-- [ ] T109 [P] [US4] Integration test for cost chart time series endpoint in `backend/tests/integration/test_statistics.py`
-- [ ] T110 [P] [US4] Integration test for consumption chart time series endpoint in `backend/tests/integration/test_statistics.py`
+- [X] T106 [P] [US4] Integration test for dashboard statistics endpoint with multiple fill-ups in `backend/tests/integration/test_statistics.py`
+- [X] T107 [P] [US4] Integration test for dashboard with empty period (no fill-ups) returning null summary in `backend/tests/integration/test_statistics.py`
+- [X] T108 [P] [US4] Integration test for period selector (last 30/90 days, year-to-date) in `backend/tests/integration/test_statistics.py`
+- [X] T109 [P] [US4] Integration test for cost chart time series endpoint in `backend/tests/integration/test_statistics.py`
+- [X] T110 [P] [US4] Integration test for consumption chart time series endpoint in `backend/tests/integration/test_statistics.py`
 
 ### Backend Implementation for User Story 4
 
-- [ ] T111 [US4] Implement statistics service in `backend/src/services/statistics.py` with methods for dashboard summary, rolling averages, aggregations
-- [ ] T112 [P] [US4] Create Pydantic schemas for statistics in `backend/src/schemas/statistics.py` (DashboardStatisticsResponse, DashboardSummary, ChartDataResponse, ChartDataPoint)
-- [ ] T113 [US4] Implement statistics endpoints in `backend/src/api/stats.py` (GET /statistics/dashboard, GET /statistics/charts/cost, GET /statistics/charts/consumption)
-- [ ] T114 [US4] Add period filtering logic (last 30/90 days, year-to-date, custom range) to statistics service (depends on T111)
-- [ ] T115 [US4] Add empty state handling (return null summary when no data) in statistics service (depends on T111)
+- [X] T111 [US4] Implement statistics service in `backend/src/services/statistics.py` with methods for dashboard summary, rolling averages, aggregations
+- [X] T112 [P] [US4] Create Pydantic schemas for statistics in `backend/src/schemas/statistics.py` (DashboardStatisticsResponse, DashboardSummary, ChartDataResponse, ChartDataPoint)
+- [X] T113 [US4] Implement statistics endpoints in `backend/src/api/stats.py` (GET /statistics/dashboard, GET /statistics/charts/cost, GET /statistics/charts/consumption)
+- [X] T114 [US4] Add period filtering logic (last 30/90 days, year-to-date, custom range) to statistics service (depends on T111)
+- [X] T115 [US4] Add empty state handling (return null summary when no data) in statistics service (depends on T111)
 
 ### Frontend Implementation for User Story 4
 
-- [ ] T116 [P] [US4] Create Dashboard summary cards component in `frontend/src/components/cards/SummaryCards.jsx` for avg consumption, avg cost/L, total spend, total distance
-- [ ] T117 [P] [US4] Create cost chart component in `frontend/src/components/charts/CostChart.jsx` using Recharts for cost per liter over time
-- [ ] T118 [P] [US4] Create consumption chart component in `frontend/src/components/charts/ConsumptionChart.jsx` using Recharts for L/100km over time
-- [ ] T119 [P] [US4] Create period selector component in `frontend/src/components/PeriodSelector.jsx` with last 30/90 days, year-to-date, custom range options
-- [ ] T120 [P] [US4] Create vehicle filter component in `frontend/src/components/VehicleFilter.jsx` with all vehicles or specific vehicle dropdown
-- [ ] T121 [US4] Wire up Dashboard page to statistics API with period and vehicle filtering (depends on T050, T116-T120)
-- [ ] T122 [US4] Add empty state component in `frontend/src/components/EmptyState.jsx` for no data periods
-- [ ] T123 [US4] Update Dashboard page to show summary cards and charts (depends on T121)
+- [X] T116 [P] [US4] Create Dashboard summary cards component in `frontend/src/components/cards/SummaryCards.jsx` for avg consumption, avg cost/L, total spend, total distance
+- [X] T117 [P] [US4] Create cost chart component in `frontend/src/components/charts/CostChart.jsx` using Recharts for cost per liter over time
+- [X] T118 [P] [US4] Create consumption chart component in `frontend/src/components/charts/ConsumptionChart.jsx` using Recharts for L/100km over time
+- [X] T119 [P] [US4] Create period selector component in `frontend/src/components/PeriodSelector.jsx` with last 30/90 days, year-to-date, custom range options
+- [X] T120 [P] [US4] Create vehicle filter component in `frontend/src/components/VehicleFilter.jsx` with all vehicles or specific vehicle dropdown
+- [X] T121 [US4] Wire up Dashboard page to statistics API with period and vehicle filtering (depends on T050, T116-T120)
+- [X] T122 [US4] Add empty state component in `frontend/src/components/EmptyState.jsx` for no data periods
+- [X] T123 [US4] Update Dashboard page to show summary cards and charts (depends on T121)
 
 **Checkpoint**: User Story 4 complete - users can analyze their fuel consumption patterns and trends.
 

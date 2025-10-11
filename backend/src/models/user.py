@@ -123,6 +123,15 @@ class User(Base):
         lazy="select"
     )
 
+    # One User has many Sessions (1:N)
+    # Cascade delete: When user deleted, delete all associated sessions
+    sessions = relationship(
+        "Session",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        lazy="select"
+    )
+
     def __repr__(self):
         """String representation of User."""
         return f"<User(id={self.id}, email='{self.email}', display_name='{self.display_name}')>"

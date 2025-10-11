@@ -16,24 +16,25 @@ from src.services.auth import AuthService
 from src.config import settings
 
 
-def create_session(response: Response, user_id: int) -> None:
+def create_session(response: Response, db: Session, user_id: int) -> None:
     """Create session and set session cookie.
 
     Args:
         response: FastAPI response object
+        db: Database session
         user_id: User ID to associate with session
 
     Note:
         - Generates secure random session token
-        - Stores session in session manager (in-memory for MVP)
+        - Stores session in database for persistence across restarts
         - Sets HTTP-only cookie with session token
         - Cookie expires based on SESSION_TIMEOUT_HOURS setting
     """
     # Generate secure session token
     session_token = secrets.token_urlsafe(32)
 
-    # Store session in session manager
-    session_manager.create_session(session_token, user_id)
+    # Store session in database
+    session_manager.create_session(db, session_token, user_id)
 
     # Set session cookie
     response.set_cookie(
@@ -101,7 +102,7 @@ async def get_current_user(
         )
 
     # Validate session and get user_id
-    user_id = session_manager.validate_session(session_token)
+    user_id = session_manager.validate_session(db, session_token)
 
     if not user_id:
         raise HTTPException(

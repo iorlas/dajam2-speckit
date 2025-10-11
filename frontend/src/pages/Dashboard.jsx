@@ -1,50 +1,132 @@
 /**
  * Dashboard page component.
  *
- * Main dashboard showing fuel consumption statistics and trends.
- * For Phase 3 (User Story 1), this is just a skeleton with empty state.
- * Will be fully implemented in Phase 6 (User Story 4).
+ * T121 & T123: Fully implemented dashboard with statistics API integration
+ * Shows fuel consumption statistics, trends, and analytics with:
+ * - Summary cards for key metrics
+ * - Cost and consumption charts
+ * - Period and vehicle filtering
+ * - Empty states for no data scenarios
  */
 
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import Layout from '../components/layout/Layout';
+import SummaryCards from '../components/cards/SummaryCards';
+import CostChart from '../components/charts/CostChart';
+import ConsumptionChart from '../components/charts/ConsumptionChart';
+import PeriodSelector from '../components/PeriodSelector';
+import VehicleFilter from '../components/VehicleFilter';
+import EmptyState from '../components/EmptyState';
 import * as vehicleService from '../services/vehicles';
+import api from '../services/api';
 
 export function Dashboard() {
   const { user } = useAuth();
+
+  // State for vehicles
   const [vehicles, setVehicles] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [vehiclesLoading, setVehiclesLoading] = useState(true);
+
+  // State for statistics
+  const [statistics, setStatistics] = useState(null);
+  const [costChartData, setCostChartData] = useState([]);
+  const [consumptionChartData, setConsumptionChartData] = useState([]);
+  const [statsLoading, setStatsLoading] = useState(false);
+
+  // State for filters
+  const [selectedPeriod, setSelectedPeriod] = useState('last_30_days');
+  const [selectedVehicleId, setSelectedVehicleId] = useState(null);
+  const [customDateRange, setCustomDateRange] = useState(null);
 
   /**
-   * Load vehicles to check if user has any.
+   * Load vehicles on mount
    */
   useEffect(() => {
     loadVehicles();
   }, []);
 
+  /**
+   * Load statistics whenever filters change
+   */
+  useEffect(() => {
+    if (vehicles.length > 0) {
+      loadStatistics();
+    }
+  }, [selectedPeriod, selectedVehicleId, customDateRange, vehicles]);
+
   const loadVehicles = async () => {
     try {
-      setLoading(true);
+      setVehiclesLoading(true);
       const data = await vehicleService.listVehicles();
       setVehicles(data);
     } catch (err) {
       console.error('Failed to load vehicles:', err);
     } finally {
-      setLoading(false);
+      setVehiclesLoading(false);
     }
   };
 
+  const loadStatistics = async () => {
+    try {
+      setStatsLoading(true);
+
+      // Build query parameters
+      const params = new URLSearchParams();
+      params.append('period', selectedPeriod);
+      if (selectedVehicleId) {
+        params.append('vehicle_id', selectedVehicleId);
+      }
+      if (selectedPeriod === 'custom' && customDateRange) {
+        params.append('start_date', customDateRange.startDate);
+        params.append('end_date', customDateRange.endDate);
+      }
+
+      // Load dashboard statistics, cost chart, and consumption chart in parallel
+      const [statsResponse, costResponse, consumptionResponse] = await Promise.all([
+        api.get(`/statistics/dashboard?${params.toString()}`),
+        api.get(`/statistics/charts/cost?${params.toString()}`),
+        api.get(`/statistics/charts/consumption?${params.toString()}`)
+      ]);
+
+      setStatistics(statsResponse.data);
+      setCostChartData(costResponse.data.data_points);
+      setConsumptionChartData(consumptionResponse.data.data_points);
+    } catch (err) {
+      console.error('Failed to load statistics:', err);
+      setStatistics(null);
+      setCostChartData([]);
+      setConsumptionChartData([]);
+    } finally {
+      setStatsLoading(false);
+    }
+  };
+
+  const handlePeriodChange = ({ period, startDate, endDate }) => {
+    setSelectedPeriod(period);
+    if (period === 'custom') {
+      setCustomDateRange({ startDate, endDate });
+    } else {
+      setCustomDateRange(null);
+    }
+  };
+
+  const handleVehicleChange = (vehicleId) => {
+    setSelectedVehicleId(vehicleId);
+  };
+
   // Loading state
-  if (loading) {
+  if (vehiclesLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading dashboard...</p>
+      <Layout>
+        <div className="flex items-center justify-center min-h-[50vh]">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <p className="text-gray-600">Loading dashboard...</p>
+          </div>
         </div>
-      </div>
+      </Layout>
     );
   }
 
@@ -61,109 +143,130 @@ export function Dashboard() {
 
         {/* Empty state - no vehicles */}
         {vehicles.length === 0 && (
-          <div className="text-center py-12 bg-white rounded-lg shadow">
-            <svg
-              className="mx-auto h-12 w-12 text-gray-400"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
-              />
-            </svg>
-            <h3 className="mt-2 text-sm font-medium text-gray-900">No vehicles yet</h3>
-            <p className="mt-1 text-sm text-gray-500">
-              Get started by adding your first vehicle.
-            </p>
-            <div className="mt-6">
-              <Link
-                to="/vehicles"
-                className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-              >
-                <svg
-                  className="-ml-1 mr-2 h-5 w-5"
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 4v16m8-8H4"
-                  />
-                </svg>
-                Add Your First Vehicle
-              </Link>
-            </div>
-          </div>
+          <EmptyState
+            icon="🚗"
+            title="No vehicles yet"
+            message="Get started by adding your first vehicle to begin tracking your fuel consumption."
+            actionText="Add Your First Vehicle"
+            actionLink="/vehicles"
+          />
         )}
 
-        {/* Placeholder for dashboard content - will be implemented in User Story 4 */}
+        {/* Dashboard content */}
         {vehicles.length > 0 && (
-          <div className="bg-white rounded-lg shadow p-6">
-            <div className="text-center py-12">
-              <svg
-                className="mx-auto h-12 w-12 text-gray-400"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+          <>
+            {/* Filters */}
+            <PeriodSelector
+              selectedPeriod={selectedPeriod}
+              onPeriodChange={handlePeriodChange}
+            />
+
+            <VehicleFilter
+              vehicles={vehicles}
+              selectedVehicleId={selectedVehicleId}
+              onVehicleChange={handleVehicleChange}
+              loading={false}
+            />
+
+            {/* Summary Cards */}
+            <SummaryCards
+              summary={statistics?.summary}
+              loading={statsLoading}
+            />
+
+            {/* Empty state - no fill-ups */}
+            {!statsLoading && !statistics?.summary && (
+              <EmptyState
+                icon="⛽"
+                title="No fill-up data"
+                message="Start tracking your fuel consumption by adding your first fill-up record."
+                actionText="Add Fill-Up"
+                actionLink="/fillups/add"
+              />
+            )}
+
+            {/* Charts - only show if we have data */}
+            {statistics?.summary && (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <CostChart
+                  dataPoints={costChartData}
+                  loading={statsLoading}
                 />
-              </svg>
-              <h3 className="mt-2 text-sm font-medium text-gray-900">
-                Dashboard statistics coming soon
-              </h3>
-              <p className="mt-1 text-sm text-gray-500">
-                Add fill-up records to see your consumption statistics and trends.
-              </p>
-              <div className="mt-6 flex justify-center space-x-4">
-                <Link
-                  to="/fillups/add"
-                  className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                >
-                  Add Fill-Up
-                </Link>
-                <Link
-                  to="/history"
-                  className="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                >
-                  View History
-                </Link>
+                <ConsumptionChart
+                  dataPoints={consumptionChartData}
+                  loading={statsLoading}
+                />
               </div>
-            </div>
+            )}
 
-            {/* Placeholder sections for User Story 4 implementation */}
-            <div className="mt-8 space-y-6">
-              <div className="border-t border-gray-200 pt-6">
-                <h2 className="text-lg font-medium text-gray-900 mb-4">
-                  Summary Cards
+            {/* Quick actions */}
+            {statistics?.summary && (
+              <div className="bg-white rounded-lg shadow p-6">
+                <h2 className="text-lg font-semibold text-gray-800 mb-4">
+                  Quick Actions
                 </h2>
-                <p className="text-sm text-gray-500">
-                  Average consumption, cost per liter, total spend, and distance will appear here.
-                </p>
+                <div className="flex flex-wrap gap-3">
+                  <Link
+                    to="/fillups/add"
+                    className="inline-flex items-center px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
+                  >
+                    <svg
+                      className="w-5 h-5 mr-2"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M12 4v16m8-8H4"
+                      />
+                    </svg>
+                    Add Fill-Up
+                  </Link>
+                  <Link
+                    to="/history"
+                    className="inline-flex items-center px-4 py-2 bg-gray-100 text-gray-700 font-medium rounded-lg hover:bg-gray-200 transition-colors"
+                  >
+                    <svg
+                      className="w-5 h-5 mr-2"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+                      />
+                    </svg>
+                    View History
+                  </Link>
+                  <Link
+                    to="/vehicles"
+                    className="inline-flex items-center px-4 py-2 bg-gray-100 text-gray-700 font-medium rounded-lg hover:bg-gray-200 transition-colors"
+                  >
+                    <svg
+                      className="w-5 h-5 mr-2"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2"
+                      />
+                    </svg>
+                    Manage Vehicles
+                  </Link>
+                </div>
               </div>
-
-              <div className="border-t border-gray-200 pt-6">
-                <h2 className="text-lg font-medium text-gray-900 mb-4">
-                  Charts & Trends
-                </h2>
-                <p className="text-sm text-gray-500">
-                  Cost and consumption trends over time will be visualized here.
-                </p>
-              </div>
-            </div>
-          </div>
+            )}
+          </>
         )}
       </div>
     </Layout>

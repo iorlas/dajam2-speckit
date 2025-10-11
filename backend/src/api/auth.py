@@ -62,7 +62,7 @@ async def signup(
     user = AuthService.sign_up(db, signup_data)
 
     # Create session (auto sign-in)
-    create_session(response, user.id)
+    create_session(response, db, user.id)
 
     # Return user data (password excluded by schema)
     return UserResponse.model_validate(user)
@@ -106,7 +106,7 @@ async def signin(
     user = AuthService.sign_in(db, signin_data)
 
     # Create session
-    create_session(response, user.id)
+    create_session(response, db, user.id)
 
     # Return user data
     return UserResponse.model_validate(user)

@@ -8,10 +8,19 @@ Tests for Phase 5 (User Story 3):
 - T084: Cost per km calculation
 - T085: Handling first fill-up (no previous entry)
 - T086: Handling zero distance (division by zero)
+
+Tests for Phase 6 (User Story 4):
+- T100: Rolling average consumption calculation (30/90 day window)
+- T101: Rolling average cost per liter calculation
+- T102: Total spend aggregation
+- T103: Total distance aggregation
+- T104: Average distance per day calculation
+- T105: Filtering by date range (last 30/90 days, year-to-date, custom)
 """
 
 import pytest
 from decimal import Decimal
+from datetime import datetime, timedelta
 
 # Import calculation functions - to be implemented in src/services/calculations.py
 try:
@@ -21,6 +30,12 @@ try:
         calculate_consumption_metric,
         calculate_cost_per_km,
         calculate_metrics_for_fillup,
+        calculate_rolling_average_consumption,
+        calculate_rolling_average_cost_per_liter,
+        calculate_total_spend,
+        calculate_total_distance,
+        calculate_average_distance_per_day,
+        filter_fillups_by_date_range,
     )
 except ImportError:
     # Functions not implemented yet - tests will fail with ModuleNotFoundError
@@ -313,3 +328,452 @@ class TestZeroDistanceHandling:
         # Cannot calculate consumption or cost per km with zero distance
         assert metrics['consumption_metric'] is None
         assert metrics['cost_per_km'] is None
+
+
+# ============================================================================
+# Phase 6 (User Story 4) - Dashboard Statistics Tests
+# ============================================================================
+
+
+class TestRollingAverageConsumption:
+    """T100: Unit test for rolling average consumption calculation (30/90 day window)"""
+
+    def test_rolling_average_consumption_30_days(self):
+        """Test rolling average consumption over 30 days"""
+        # Create fill-ups spanning 30 days
+        today = datetime.now()
+        fillups = [
+            {
+                'date': today - timedelta(days=5),
+                'consumption_metric': 8.0,  # L/100km
+            },
+            {
+                'date': today - timedelta(days=10),
+                'consumption_metric': 8.5,
+            },
+            {
+                'date': today - timedelta(days=20),
+                'consumption_metric': 7.5,
+            },
+            {
+                'date': today - timedelta(days=25),
+                'consumption_metric': 9.0,
+            },
+        ]
+
+        # Expected average: (8.0 + 8.5 + 7.5 + 9.0) / 4 = 8.25
+        avg = calculate_rolling_average_consumption(fillups, days=30)
+        assert abs(avg - 8.25) < 0.01
+        assert isinstance(avg, (float, Decimal))
+
+    def test_rolling_average_consumption_90_days(self):
+        """Test rolling average consumption over 90 days"""
+        today = datetime.now()
+        fillups = [
+            {
+                'date': today - timedelta(days=10),
+                'consumption_metric': 8.0,
+            },
+            {
+                'date': today - timedelta(days=40),
+                'consumption_metric': 7.0,
+            },
+            {
+                'date': today - timedelta(days=70),
+                'consumption_metric': 9.0,
+            },
+            {
+                'date': today - timedelta(days=85),
+                'consumption_metric': 8.5,
+            },
+        ]
+
+        # Expected average: (8.0 + 7.0 + 9.0 + 8.5) / 4 = 8.125
+        avg = calculate_rolling_average_consumption(fillups, days=90)
+        assert abs(avg - 8.125) < 0.01
+
+    def test_rolling_average_consumption_excludes_old_entries(self):
+        """Test that entries outside the window are excluded"""
+        today = datetime.now()
+        fillups = [
+            {
+                'date': today - timedelta(days=5),
+                'consumption_metric': 8.0,
+            },
+            {
+                'date': today - timedelta(days=15),
+                'consumption_metric': 8.0,
+            },
+            {
+                'date': today - timedelta(days=35),  # Outside 30-day window
+                'consumption_metric': 20.0,  # High outlier
+            },
+        ]
+
+        # Expected average: (8.0 + 8.0) / 2 = 8.0 (excludes 20.0)
+        avg = calculate_rolling_average_consumption(fillups, days=30)
+        assert abs(avg - 8.0) < 0.01
+
+    def test_rolling_average_consumption_skips_none_values(self):
+        """Test that None/null consumption values are skipped"""
+        today = datetime.now()
+        fillups = [
+            {
+                'date': today - timedelta(days=5),
+                'consumption_metric': 8.0,
+            },
+            {
+                'date': today - timedelta(days=10),
+                'consumption_metric': None,  # First fill-up or zero distance
+            },
+            {
+                'date': today - timedelta(days=15),
+                'consumption_metric': 9.0,
+            },
+        ]
+
+        # Expected average: (8.0 + 9.0) / 2 = 8.5 (skips None)
+        avg = calculate_rolling_average_consumption(fillups, days=30)
+        assert abs(avg - 8.5) < 0.01
+
+    def test_rolling_average_consumption_with_empty_list(self):
+        """Test with no fill-ups in period"""
+        fillups = []
+
+        avg = calculate_rolling_average_consumption(fillups, days=30)
+        assert avg is None
+
+    def test_rolling_average_consumption_with_all_none_values(self):
+        """Test when all entries have None consumption"""
+        today = datetime.now()
+        fillups = [
+            {
+                'date': today - timedelta(days=5),
+                'consumption_metric': None,
+            },
+            {
+                'date': today - timedelta(days=10),
+                'consumption_metric': None,
+            },
+        ]
+
+        avg = calculate_rolling_average_consumption(fillups, days=30)
+        assert avg is None
+
+
+class TestRollingAverageCostPerLiter:
+    """T101: Unit test for rolling average cost per liter calculation"""
+
+    def test_rolling_average_cost_per_liter_30_days(self):
+        """Test rolling average cost per liter over 30 days"""
+        today = datetime.now()
+        fillups = [
+            {
+                'date': today - timedelta(days=5),
+                'unit_price': 1.50,  # USD per liter
+            },
+            {
+                'date': today - timedelta(days=10),
+                'unit_price': 1.55,
+            },
+            {
+                'date': today - timedelta(days=20),
+                'unit_price': 1.45,
+            },
+            {
+                'date': today - timedelta(days=25),
+                'unit_price': 1.60,
+            },
+        ]
+
+        # Expected average: (1.50 + 1.55 + 1.45 + 1.60) / 4 = 1.525
+        avg = calculate_rolling_average_cost_per_liter(fillups, days=30)
+        assert abs(avg - 1.525) < 0.01
+        assert isinstance(avg, (float, Decimal))
+
+    def test_rolling_average_cost_per_liter_excludes_old_entries(self):
+        """Test that entries outside the window are excluded"""
+        today = datetime.now()
+        fillups = [
+            {
+                'date': today - timedelta(days=5),
+                'unit_price': 1.50,
+            },
+            {
+                'date': today - timedelta(days=15),
+                'unit_price': 1.50,
+            },
+            {
+                'date': today - timedelta(days=35),  # Outside 30-day window
+                'unit_price': 5.00,  # High outlier
+            },
+        ]
+
+        # Expected average: (1.50 + 1.50) / 2 = 1.50 (excludes 5.00)
+        avg = calculate_rolling_average_cost_per_liter(fillups, days=30)
+        assert abs(avg - 1.50) < 0.01
+
+    def test_rolling_average_cost_per_liter_with_empty_list(self):
+        """Test with no fill-ups in period"""
+        fillups = []
+
+        avg = calculate_rolling_average_cost_per_liter(fillups, days=30)
+        assert avg is None
+
+
+class TestTotalSpendAggregation:
+    """T102: Unit test for total spend aggregation"""
+
+    def test_total_spend_with_multiple_fillups(self):
+        """Test total spend calculation"""
+        fillups = [
+            {'total_amount_usd': 75.50},
+            {'total_amount_usd': 68.20},
+            {'total_amount_usd': 82.00},
+            {'total_amount_usd': 71.30},
+        ]
+
+        # Expected total: 75.50 + 68.20 + 82.00 + 71.30 = 297.00
+        total = calculate_total_spend(fillups)
+        assert abs(total - 297.00) < 0.01
+        assert isinstance(total, (float, Decimal))
+
+    def test_total_spend_with_single_fillup(self):
+        """Test total spend with one fill-up"""
+        fillups = [
+            {'total_amount_usd': 75.50},
+        ]
+
+        total = calculate_total_spend(fillups)
+        assert abs(total - 75.50) < 0.01
+
+    def test_total_spend_with_empty_list(self):
+        """Test total spend with no fill-ups"""
+        fillups = []
+
+        total = calculate_total_spend(fillups)
+        assert total == 0.0
+
+    def test_total_spend_with_zero_amounts(self):
+        """Test total spend includes zero amounts"""
+        fillups = [
+            {'total_amount_usd': 75.50},
+            {'total_amount_usd': 0.0},
+            {'total_amount_usd': 68.20},
+        ]
+
+        # Expected total: 75.50 + 0.0 + 68.20 = 143.70
+        total = calculate_total_spend(fillups)
+        assert abs(total - 143.70) < 0.01
+
+
+class TestTotalDistanceAggregation:
+    """T103: Unit test for total distance aggregation"""
+
+    def test_total_distance_with_multiple_fillups(self):
+        """Test total distance calculation"""
+        fillups = [
+            {'distance_since_last': 500},
+            {'distance_since_last': 450},
+            {'distance_since_last': 600},
+            {'distance_since_last': 380},
+        ]
+
+        # Expected total: 500 + 450 + 600 + 380 = 1930 km
+        total = calculate_total_distance(fillups)
+        assert total == 1930
+        assert isinstance(total, (int, float, Decimal))
+
+    def test_total_distance_skips_none_values(self):
+        """Test that None distance values are skipped (first fill-up)"""
+        fillups = [
+            {'distance_since_last': None},  # First fill-up
+            {'distance_since_last': 500},
+            {'distance_since_last': 450},
+        ]
+
+        # Expected total: 500 + 450 = 950 km (skips None)
+        total = calculate_total_distance(fillups)
+        assert total == 950
+
+    def test_total_distance_with_empty_list(self):
+        """Test total distance with no fill-ups"""
+        fillups = []
+
+        total = calculate_total_distance(fillups)
+        assert total == 0
+
+    def test_total_distance_with_all_none_values(self):
+        """Test when all entries have None distance"""
+        fillups = [
+            {'distance_since_last': None},
+            {'distance_since_last': None},
+        ]
+
+        total = calculate_total_distance(fillups)
+        assert total == 0
+
+    def test_total_distance_includes_zero_distances(self):
+        """Test that zero distances are included"""
+        fillups = [
+            {'distance_since_last': 500},
+            {'distance_since_last': 0},  # Same odometer reading
+            {'distance_since_last': 450},
+        ]
+
+        # Expected total: 500 + 0 + 450 = 950 km
+        total = calculate_total_distance(fillups)
+        assert total == 950
+
+
+class TestAverageDistancePerDay:
+    """T104: Unit test for average distance per day calculation"""
+
+    def test_average_distance_per_day_with_30_days(self):
+        """Test average distance per day over 30 days"""
+        fillups = [
+            {'distance_since_last': 500},
+            {'distance_since_last': 450},
+            {'distance_since_last': 600},
+        ]
+        days = 30
+
+        # Expected: (500 + 450 + 600) / 30 = 1550 / 30 = 51.67 km/day
+        avg = calculate_average_distance_per_day(fillups, days)
+        assert abs(avg - 51.67) < 0.01
+        assert isinstance(avg, (float, Decimal))
+
+    def test_average_distance_per_day_with_90_days(self):
+        """Test average distance per day over 90 days"""
+        fillups = [
+            {'distance_since_last': 500},
+            {'distance_since_last': 450},
+        ]
+        days = 90
+
+        # Expected: (500 + 450) / 90 = 950 / 90 = 10.56 km/day
+        avg = calculate_average_distance_per_day(fillups, days)
+        assert abs(avg - 10.56) < 0.01
+
+    def test_average_distance_per_day_skips_none_values(self):
+        """Test that None distance values are skipped"""
+        fillups = [
+            {'distance_since_last': None},
+            {'distance_since_last': 500},
+            {'distance_since_last': 450},
+        ]
+        days = 30
+
+        # Expected: (500 + 450) / 30 = 950 / 30 = 31.67 km/day
+        avg = calculate_average_distance_per_day(fillups, days)
+        assert abs(avg - 31.67) < 0.01
+
+    def test_average_distance_per_day_with_empty_list(self):
+        """Test with no fill-ups"""
+        fillups = []
+        days = 30
+
+        avg = calculate_average_distance_per_day(fillups, days)
+        assert avg == 0.0
+
+    def test_average_distance_per_day_with_zero_days(self):
+        """Test that zero days returns None or raises error"""
+        fillups = [
+            {'distance_since_last': 500},
+        ]
+        days = 0
+
+        with pytest.raises((ValueError, ZeroDivisionError)):
+            calculate_average_distance_per_day(fillups, days)
+
+
+class TestFilterByDateRange:
+    """T105: Unit test for filtering by date range (last 30/90 days, year-to-date, custom)"""
+
+    def test_filter_last_30_days(self):
+        """Test filtering fill-ups from last 30 days"""
+        today = datetime.now()
+        fillups = [
+            {'id': 1, 'date': today - timedelta(days=5)},
+            {'id': 2, 'date': today - timedelta(days=20)},
+            {'id': 3, 'date': today - timedelta(days=35)},  # Outside 30 days
+            {'id': 4, 'date': today - timedelta(days=50)},  # Outside 30 days
+        ]
+
+        filtered = filter_fillups_by_date_range(fillups, period='last_30_days')
+        assert len(filtered) == 2
+        assert filtered[0]['id'] == 1
+        assert filtered[1]['id'] == 2
+
+    def test_filter_last_90_days(self):
+        """Test filtering fill-ups from last 90 days"""
+        today = datetime.now()
+        fillups = [
+            {'id': 1, 'date': today - timedelta(days=10)},
+            {'id': 2, 'date': today - timedelta(days=50)},
+            {'id': 3, 'date': today - timedelta(days=85)},
+            {'id': 4, 'date': today - timedelta(days=95)},  # Outside 90 days
+        ]
+
+        filtered = filter_fillups_by_date_range(fillups, period='last_90_days')
+        assert len(filtered) == 3
+        assert filtered[0]['id'] == 1
+        assert filtered[1]['id'] == 2
+        assert filtered[2]['id'] == 3
+
+    def test_filter_year_to_date(self):
+        """Test filtering fill-ups from year-to-date"""
+        today = datetime.now()
+        year_start = datetime(today.year, 1, 1)
+        fillups = [
+            {'id': 1, 'date': today},
+            {'id': 2, 'date': year_start + timedelta(days=30)},
+            {'id': 3, 'date': year_start - timedelta(days=1)},  # Last year
+            {'id': 4, 'date': year_start - timedelta(days=365)},  # Last year
+        ]
+
+        filtered = filter_fillups_by_date_range(fillups, period='year_to_date')
+        assert len(filtered) == 2
+        assert filtered[0]['id'] == 1
+        assert filtered[1]['id'] == 2
+
+    def test_filter_custom_date_range(self):
+        """Test filtering with custom start and end dates"""
+        fillups = [
+            {'id': 1, 'date': datetime(2025, 10, 1)},
+            {'id': 2, 'date': datetime(2025, 9, 15)},
+            {'id': 3, 'date': datetime(2025, 9, 1)},
+            {'id': 4, 'date': datetime(2025, 8, 20)},  # Before start
+        ]
+
+        start_date = datetime(2025, 9, 1)
+        end_date = datetime(2025, 10, 10)
+
+        filtered = filter_fillups_by_date_range(
+            fillups,
+            period='custom',
+            start_date=start_date,
+            end_date=end_date
+        )
+        assert len(filtered) == 3
+        assert filtered[0]['id'] == 1
+        assert filtered[1]['id'] == 2
+        assert filtered[2]['id'] == 3
+
+    def test_filter_with_empty_list(self):
+        """Test filtering with no fill-ups"""
+        fillups = []
+
+        filtered = filter_fillups_by_date_range(fillups, period='last_30_days')
+        assert len(filtered) == 0
+
+    def test_filter_all_entries_outside_range(self):
+        """Test when all entries are outside the range"""
+        today = datetime.now()
+        fillups = [
+            {'id': 1, 'date': today - timedelta(days=100)},
+            {'id': 2, 'date': today - timedelta(days=120)},
+        ]
+
+        filtered = filter_fillups_by_date_range(fillups, period='last_30_days')
+        assert len(filtered) == 0

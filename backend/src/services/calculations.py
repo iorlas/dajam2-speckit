@@ -4,10 +4,12 @@ Calculation utilities for fill-up metrics.
 This module implements all calculation logic for fuel consumption tracking:
 - T091: Distance, unit price, consumption metric, cost per km calculations
 - FR-035 through FR-038: Metric calculation formulas
+- T100-T105: Rolling averages, aggregations, and date filtering for statistics
 """
 
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, List
 from decimal import Decimal
+from datetime import datetime, timedelta
 
 
 def calculate_distance_since_last(
@@ -197,3 +199,272 @@ def calculate_metrics_for_fillup(
         metrics["distance_since_last"] = None
 
     return metrics
+
+
+# ============================================================================
+# Phase 6 (User Story 4) - Dashboard Statistics Functions
+# ============================================================================
+
+
+def calculate_rolling_average_consumption(
+    fillups: List[Dict[str, Any]],
+    days: int
+) -> Optional[float]:
+    """Calculate rolling average consumption over a time window.
+
+    Formula: avg_consumption = sum(consumption_metrics) / count(valid_entries)
+
+    Args:
+        fillups: List of fill-up dictionaries containing 'date' and 'consumption_metric'
+        days: Number of days to include in the rolling window
+
+    Returns:
+        Average consumption in L/100km, or None if no valid data
+
+    Note:
+        - Filters fill-ups within the specified day window
+        - Skips entries with None consumption_metric
+        - Returns None if no valid consumption metrics exist
+    """
+    if not fillups:
+        return None
+
+    from datetime import date as date_type
+
+    today = datetime.now()
+    cutoff_date = today - timedelta(days=days)
+
+    def normalize_date(dt):
+        """Convert any date/datetime to datetime for comparison."""
+        if isinstance(dt, str):
+            dt = datetime.fromisoformat(dt.replace('Z', '+00:00'))
+        if isinstance(dt, date_type) and not isinstance(dt, datetime):
+            # Convert date to datetime (midnight)
+            dt = datetime.combine(dt, datetime.min.time())
+        return dt
+
+    # Filter fillups within the time window and with valid consumption metrics
+    valid_consumptions = []
+    for fillup in fillups:
+        fillup_date = normalize_date(fillup['date'])
+
+        if fillup_date >= cutoff_date:
+            consumption = fillup.get('consumption_metric')
+            if consumption is not None:
+                valid_consumptions.append(consumption)
+
+    if not valid_consumptions:
+        return None
+
+    return sum(valid_consumptions) / len(valid_consumptions)
+
+
+def calculate_rolling_average_cost_per_liter(
+    fillups: List[Dict[str, Any]],
+    days: int
+) -> Optional[float]:
+    """Calculate rolling average cost per liter over a time window.
+
+    Formula: avg_cost_per_liter = sum(unit_prices) / count(entries)
+
+    Args:
+        fillups: List of fill-up dictionaries containing 'date' and 'unit_price'
+        days: Number of days to include in the rolling window
+
+    Returns:
+        Average cost per liter in USD/L, or None if no data
+
+    Note:
+        - Filters fill-ups within the specified day window
+        - All fill-ups should have unit_price (calculated for all entries)
+        - Returns None if no entries exist
+    """
+    if not fillups:
+        return None
+
+    from datetime import date as date_type
+
+    today = datetime.now()
+    cutoff_date = today - timedelta(days=days)
+
+    def normalize_date(dt):
+        """Convert any date/datetime to datetime for comparison."""
+        if isinstance(dt, str):
+            dt = datetime.fromisoformat(dt.replace('Z', '+00:00'))
+        if isinstance(dt, date_type) and not isinstance(dt, datetime):
+            # Convert date to datetime (midnight)
+            dt = datetime.combine(dt, datetime.min.time())
+        return dt
+
+    # Filter fillups within the time window
+    valid_prices = []
+    for fillup in fillups:
+        fillup_date = normalize_date(fillup['date'])
+
+        if fillup_date >= cutoff_date:
+            unit_price = fillup.get('unit_price')
+            if unit_price is not None:
+                valid_prices.append(unit_price)
+
+    if not valid_prices:
+        return None
+
+    return sum(valid_prices) / len(valid_prices)
+
+
+def calculate_total_spend(
+    fillups: List[Dict[str, Any]]
+) -> float:
+    """Calculate total amount spent on fuel.
+
+    Formula: total_spend = sum(total_amount_usd)
+
+    Args:
+        fillups: List of fill-up dictionaries containing 'total_amount_usd'
+
+    Returns:
+        Total amount spent in USD (0.0 if no fill-ups)
+    """
+    if not fillups:
+        return 0.0
+
+    total = sum(fillup.get('total_amount_usd', 0.0) for fillup in fillups)
+    return float(total)
+
+
+def calculate_total_distance(
+    fillups: List[Dict[str, Any]]
+) -> int:
+    """Calculate total distance traveled.
+
+    Formula: total_distance = sum(distance_since_last) for all non-None distances
+
+    Args:
+        fillups: List of fill-up dictionaries containing 'distance_since_last'
+
+    Returns:
+        Total distance in km (0 if no fill-ups with distance)
+
+    Note:
+        - Skips first fill-up (distance_since_last = None)
+        - Includes zero distances (same odometer reading)
+    """
+    if not fillups:
+        return 0
+
+    total = 0
+    for fillup in fillups:
+        distance = fillup.get('distance_since_last')
+        if distance is not None:
+            total += distance
+
+    return int(total)
+
+
+def calculate_average_distance_per_day(
+    fillups: List[Dict[str, Any]],
+    days: int
+) -> float:
+    """Calculate average distance traveled per day.
+
+    Formula: avg_distance_per_day = total_distance / days
+
+    Args:
+        fillups: List of fill-up dictionaries containing 'distance_since_last'
+        days: Number of days in the period
+
+    Returns:
+        Average distance per day in km/day (0.0 if no distance data)
+
+    Raises:
+        ValueError: If days is zero or negative
+    """
+    if days <= 0:
+        raise ValueError(f"Days must be positive, got {days}")
+
+    total_distance = calculate_total_distance(fillups)
+    return total_distance / days
+
+
+def filter_fillups_by_date_range(
+    fillups: List[Dict[str, Any]],
+    period: str,
+    start_date: Optional[datetime] = None,
+    end_date: Optional[datetime] = None
+) -> List[Dict[str, Any]]:
+    """Filter fill-ups by date range.
+
+    Args:
+        fillups: List of fill-up dictionaries containing 'date'
+        period: Period type - 'last_30_days', 'last_90_days', 'year_to_date', or 'custom'
+        start_date: Start date for custom period (required if period='custom')
+        end_date: End date for custom period (required if period='custom')
+
+    Returns:
+        Filtered list of fill-ups within the specified date range
+
+    Raises:
+        ValueError: If period='custom' but start_date or end_date not provided
+    """
+    if not fillups:
+        return []
+
+    from datetime import date as date_type
+
+    today = datetime.now()
+
+    def normalize_date(dt):
+        """Convert any date/datetime to datetime for comparison."""
+        if isinstance(dt, str):
+            dt = datetime.fromisoformat(dt.replace('Z', '+00:00'))
+        if isinstance(dt, date_type) and not isinstance(dt, datetime):
+            # Convert date to datetime (midnight)
+            dt = datetime.combine(dt, datetime.min.time())
+        return dt
+
+    # Determine date range based on period
+    if period == 'last_30_days':
+        cutoff_date = today - timedelta(days=30)
+        filtered = []
+        for fillup in fillups:
+            fillup_date = normalize_date(fillup['date'])
+            if fillup_date >= cutoff_date:
+                filtered.append(fillup)
+        return filtered
+
+    elif period == 'last_90_days':
+        cutoff_date = today - timedelta(days=90)
+        filtered = []
+        for fillup in fillups:
+            fillup_date = normalize_date(fillup['date'])
+            if fillup_date >= cutoff_date:
+                filtered.append(fillup)
+        return filtered
+
+    elif period == 'year_to_date':
+        year_start = datetime(today.year, 1, 1)
+        filtered = []
+        for fillup in fillups:
+            fillup_date = normalize_date(fillup['date'])
+            if fillup_date >= year_start:
+                filtered.append(fillup)
+        return filtered
+
+    elif period == 'custom':
+        if start_date is None or end_date is None:
+            raise ValueError("start_date and end_date required for custom period")
+
+        # Normalize the bounds
+        start_date = normalize_date(start_date)
+        end_date = normalize_date(end_date)
+
+        filtered = []
+        for fillup in fillups:
+            fillup_date = normalize_date(fillup['date'])
+            if start_date <= fillup_date <= end_date:
+                filtered.append(fillup)
+        return filtered
+
+    else:
+        raise ValueError(f"Invalid period: {period}")
+
