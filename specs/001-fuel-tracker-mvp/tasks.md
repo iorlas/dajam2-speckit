@@ -173,34 +173,34 @@
 
 **NOTE: These are CRITICAL calculation tests - MUST be written FIRST per Constitution**
 
-- [ ] T081 [P] [US3] Unit test for distance_since_last calculation (current - previous odometer) in `backend/tests/unit/test_calculations.py`
-- [ ] T082 [P] [US3] Unit test for unit_price calculation (amount / liters) in `backend/tests/unit/test_calculations.py`
-- [ ] T083 [P] [US3] Unit test for consumption_metric calculation (liters / distance * 100) for L/100km in `backend/tests/unit/test_calculations.py`
-- [ ] T084 [P] [US3] Unit test for cost_per_km calculation (amount / distance) in `backend/tests/unit/test_calculations.py`
-- [ ] T085 [P] [US3] Unit test for handling first fill-up (no previous entry, metrics = null) in `backend/tests/unit/test_calculations.py`
-- [ ] T086 [P] [US3] Unit test for handling zero distance (division by zero, metrics = null) in `backend/tests/unit/test_calculations.py`
-- [ ] T087 [P] [US3] Unit test for odometer monotonicity validation (new > previous) in `backend/tests/unit/test_validators.py`
+- [X] T081 [P] [US3] Unit test for distance_since_last calculation (current - previous odometer) in `backend/tests/unit/test_calculations.py`
+- [X] T082 [P] [US3] Unit test for unit_price calculation (amount / liters) in `backend/tests/unit/test_calculations.py`
+- [X] T083 [P] [US3] Unit test for consumption_metric calculation (liters / distance * 100) for L/100km in `backend/tests/unit/test_calculations.py`
+- [X] T084 [P] [US3] Unit test for cost_per_km calculation (amount / distance) in `backend/tests/unit/test_calculations.py`
+- [X] T085 [P] [US3] Unit test for handling first fill-up (no previous entry, metrics = null) in `backend/tests/unit/test_calculations.py`
+- [X] T086 [P] [US3] Unit test for handling zero distance (division by zero, metrics = null) in `backend/tests/unit/test_calculations.py`
+- [X] T087 [P] [US3] Unit test for odometer monotonicity validation (new > previous) in `backend/tests/unit/test_validators.py`
 
 ### Integration Tests for User Story 3 (REQUIRED - Test First!)
 
-- [ ] T088 [P] [US3] Integration test for creating second fill-up with calculated metrics in `backend/tests/integration/test_fillup_crud.py`
-- [ ] T089 [P] [US3] Integration test for rejecting fill-up with odometer <= previous reading in `backend/tests/integration/test_fillup_crud.py`
-- [ ] T090 [P] [US3] Integration test for history showing calculated metrics for all entries after first in `backend/tests/integration/test_fillup_crud.py`
+- [X] T088 [P] [US3] Integration test for creating second fill-up with calculated metrics in `backend/tests/integration/test_fillup_crud.py`
+- [X] T089 [P] [US3] Integration test for rejecting fill-up with odometer <= previous reading in `backend/tests/integration/test_fillup_crud.py`
+- [X] T090 [P] [US3] Integration test for history showing calculated metrics for all entries after first in `backend/tests/integration/test_fillup_crud.py`
 
 ### Backend Implementation for User Story 3
 
-- [ ] T091 [US3] Implement calculation utilities in `backend/src/services/calculations.py` with functions for distance, unit_price, consumption_metric, cost_per_km (depends on T081-T086)
-- [ ] T092 [US3] Add method to get previous fill-up for a vehicle in fill-up service in `backend/src/services/fillup.py` (depends on T070)
-- [ ] T093 [US3] Add odometer monotonicity validation in fill-up service (compare with previous fill-up) (depends on T092)
-- [ ] T094 [US3] Add calculated metrics computation to fill-up responses using calculation utilities (depends on T091, T092)
-- [ ] T095 [US3] Update FillUpResponse schema to include CalculatedMetrics (distance_since_last, unit_price, consumption_metric, cost_per_km) in `backend/src/schemas/fillup.py`
+- [X] T091 [US3] Implement calculation utilities in `backend/src/services/calculations.py` with functions for distance, unit_price, consumption_metric, cost_per_km (depends on T081-T086)
+- [X] T092 [US3] Add method to get previous fill-up for a vehicle in fill-up service in `backend/src/services/fillup.py` (depends on T070)
+- [X] T093 [US3] Add odometer monotonicity validation in fill-up service (compare with previous fill-up) (depends on T092)
+- [X] T094 [US3] Add calculated metrics computation to fill-up responses using calculation utilities (depends on T091, T092)
+- [X] T095 [US3] Update FillUpResponse schema to include CalculatedMetrics (distance_since_last, unit_price, consumption_metric, cost_per_km) in `backend/src/schemas/fillup.py`
 
 ### Frontend Implementation for User Story 3
 
-- [ ] T096 [P] [US3] Create calculated metrics display component in `frontend/src/components/cards/MetricsCard.jsx` for showing distance, consumption, cost per km
-- [ ] T097 [US3] Update history list to display calculated metrics for each entry in History page (depends on T073, T096)
-- [ ] T098 [US3] Add real-time metric preview to add fill-up form (compute as user types) in FillUpForm component (depends on T075)
-- [ ] T099 [US3] Add tooltips explaining metrics (e.g., "L/100km: lower is better") using TailwindCSS in MetricsCard
+- [X] T096 [P] [US3] Create calculated metrics display component in `frontend/src/components/cards/MetricsCard.jsx` for showing distance, consumption, cost per km
+- [X] T097 [US3] Update history list to display calculated metrics for each entry in History page (depends on T073, T096)
+- [X] T098 [US3] Add real-time metric preview to add fill-up form (compute as user types) in FillUpForm component (depends on T075)
+- [X] T099 [US3] Add tooltips explaining metrics (e.g., "L/100km: lower is better") using TailwindCSS in MetricsCard
 
 **Checkpoint**: User Story 3 complete - users can track consumption patterns. Core MVP value delivered.
 

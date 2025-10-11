@@ -103,8 +103,23 @@ class FillUpService:
         # Verify vehicle exists and is owned by user (tenant isolation)
         vehicle = FillUpService._verify_vehicle_ownership(db, user, fillup_data.vehicle_id)
 
-        # User Story 2: No odometer monotonicity check (first fill-up, baseline)
-        # User Story 3 will add: Check odometer > previous reading
+        # User Story 3 (Phase 5): Check odometer monotonicity (T093)
+        # Get previous fill-up for this vehicle
+        previous_fillup = FillUpService.get_previous_fillup(
+            db,
+            fillup_data.vehicle_id,
+            fillup_data.date,
+            fillup_data.odometer_reading
+        )
+
+        # Validate odometer monotonicity: new > previous
+        if previous_fillup is not None:
+            if fillup_data.odometer_reading <= previous_fillup.odometer_reading:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Current odometer ({fillup_data.odometer_reading} km) must be greater than "
+                           f"previous odometer ({previous_fillup.odometer_reading} km)"
+                )
 
         try:
             new_fillup = FillUp(

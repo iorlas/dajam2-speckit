@@ -26,6 +26,7 @@ from datetime import date
 
 from src.db.session import get_db
 from src.services.fillup import FillUpService
+from src.services.calculations import calculate_metrics_for_fillup
 from src.schemas.fillup import (
     CreateFillUpRequest,
     FillUpResponse,
@@ -102,20 +103,41 @@ async def list_fillups(
     # Calculate pagination metadata
     pagination = FillUpService.calculate_pagination_metadata(total, page, limit)
 
-    # Convert to response models
-    # User Story 2: No calculated metrics yet (will be added in User Story 3)
+    # Convert to response models with calculated metrics (User Story 3 - Phase 5)
     items = []
     for fillup in fillups:
+        # Get previous fill-up for metric calculation
+        previous_fillup = FillUpService.get_previous_fillup(
+            db,
+            fillup.vehicle_id,
+            fillup.date,
+            fillup.odometer_reading
+        )
+
+        # Calculate metrics
+        fillup_data_dict = {
+            "odometer_reading": fillup.odometer_reading,
+            "quantity_liters": float(fillup.quantity_liters),
+            "total_amount_usd": float(fillup.total_amount_usd)
+        }
+        previous_fillup_dict = None
+        if previous_fillup:
+            previous_fillup_dict = {
+                "odometer_reading": previous_fillup.odometer_reading
+            }
+
+        metrics = calculate_metrics_for_fillup(fillup_data_dict, previous_fillup_dict)
+
+        # Build response
         fillup_dict = fillup.to_dict()
-        # Add placeholder null values for calculated metrics (User Story 3)
+        fillup_dict.update(metrics)
+
+        # Imperial conversions (placeholder for User Story 7)
         fillup_dict.update({
-            "distance_since_last": None,
-            "unit_price": None,
-            "consumption_metric": None,
             "consumption_imperial": None,
-            "cost_per_km": None,
             "cost_per_mile": None
         })
+
         items.append(FillUpResponse(**fillup_dict))
 
     return PaginatedFillUpsResponse(
@@ -177,15 +199,36 @@ async def create_fillup(
     """
     fillup = FillUpService.create(db, current_user, fillup_data)
 
+    # User Story 3 (Phase 5): Calculate metrics (T094)
+    # Get previous fill-up to calculate metrics
+    previous_fillup = FillUpService.get_previous_fillup(
+        db,
+        fillup.vehicle_id,
+        fillup.date,
+        fillup.odometer_reading
+    )
+
+    # Calculate metrics using calculation service
+    fillup_data_dict = {
+        "odometer_reading": fillup.odometer_reading,
+        "quantity_liters": float(fillup.quantity_liters),
+        "total_amount_usd": float(fillup.total_amount_usd)
+    }
+    previous_fillup_dict = None
+    if previous_fillup:
+        previous_fillup_dict = {
+            "odometer_reading": previous_fillup.odometer_reading
+        }
+
+    metrics = calculate_metrics_for_fillup(fillup_data_dict, previous_fillup_dict)
+
     # Convert to response model
     fillup_dict = fillup.to_dict()
-    # User Story 2: No calculated metrics yet (baseline entry)
+    fillup_dict.update(metrics)
+
+    # Imperial conversions (placeholder for User Story 7)
     fillup_dict.update({
-        "distance_since_last": None,
-        "unit_price": None,
-        "consumption_metric": None,
         "consumption_imperial": None,
-        "cost_per_km": None,
         "cost_per_mile": None
     })
 
@@ -230,15 +273,35 @@ async def get_fillup(
     """
     fillup = FillUpService.get(db, current_user, fillup_id)
 
+    # User Story 3 (Phase 5): Calculate metrics
+    previous_fillup = FillUpService.get_previous_fillup(
+        db,
+        fillup.vehicle_id,
+        fillup.date,
+        fillup.odometer_reading
+    )
+
+    # Calculate metrics
+    fillup_data_dict = {
+        "odometer_reading": fillup.odometer_reading,
+        "quantity_liters": float(fillup.quantity_liters),
+        "total_amount_usd": float(fillup.total_amount_usd)
+    }
+    previous_fillup_dict = None
+    if previous_fillup:
+        previous_fillup_dict = {
+            "odometer_reading": previous_fillup.odometer_reading
+        }
+
+    metrics = calculate_metrics_for_fillup(fillup_data_dict, previous_fillup_dict)
+
     # Convert to response model
     fillup_dict = fillup.to_dict()
-    # User Story 2: No calculated metrics yet
+    fillup_dict.update(metrics)
+
+    # Imperial conversions (placeholder for User Story 7)
     fillup_dict.update({
-        "distance_since_last": None,
-        "unit_price": None,
-        "consumption_metric": None,
         "consumption_imperial": None,
-        "cost_per_km": None,
         "cost_per_mile": None
     })
 

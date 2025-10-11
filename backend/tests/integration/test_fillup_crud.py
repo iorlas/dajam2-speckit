@@ -926,3 +926,518 @@ class TestFillUpTenantIsolation:
         assert response.status_code == 401
         data = response.json()
         assert "not authenticated" in data["detail"].lower() or "unauthorized" in data["detail"].lower()
+
+
+# User Story 3: Integration Tests (T088-T090)
+
+
+class TestSubsequentFillUpsWithMetrics:
+    """Test creating subsequent fill-ups with calculated metrics (T088).
+
+    Requirements:
+    - FR-035: Calculate distance_since_last (current - previous odometer)
+    - FR-036: Calculate unit_price (amount / liters)
+    - FR-037: Calculate consumption_metric (liters / distance * 100) for L/100km
+    - FR-038: Calculate cost_per_km (amount / distance)
+    """
+
+    def test_create_second_fillup_with_calculated_metrics(self, user_with_vehicle):
+        """Test that second fill-up includes all calculated metrics."""
+        user_data, vehicle, client = user_with_vehicle
+
+        # Create first fill-up (baseline)
+        first_fillup = {
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-01",
+            "odometer_reading": 45000,
+            "station_name": "Shell",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 40.00,
+            "total_amount_usd": 50.00,
+            "notes": "First fill-up"
+        }
+        response1 = client.post("/api/v1/fillups", json=first_fillup)
+        assert response1.status_code == 201
+        data1 = response1.json()
+
+        # Verify first fill-up has no distance-based metrics
+        assert data1.get("distance_since_last") is None
+        assert data1.get("consumption_metric") is None
+        assert data1.get("cost_per_km") is None
+        # Unit price should be calculated even for first fill-up
+        # Expected: 50.00 / 40.00 = 1.25
+        assert data1.get("unit_price") is not None or data1.get("unit_price") == pytest.approx(1.25, rel=0.01)
+
+        # Create second fill-up
+        second_fillup = {
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-05",
+            "odometer_reading": 45600,  # Drove 600 km
+            "station_name": "BP",
+            "fuel_brand": "BP",
+            "fuel_grade": "Premium",
+            "quantity_liters": 50.00,
+            "total_amount_usd": 75.50,
+            "notes": "Second fill-up with metrics"
+        }
+        response2 = client.post("/api/v1/fillups", json=second_fillup)
+        assert response2.status_code == 201
+        data2 = response2.json()
+
+        # Verify calculated metrics are present
+        assert "distance_since_last" in data2
+        assert "unit_price" in data2
+        assert "consumption_metric" in data2
+        assert "cost_per_km" in data2
+
+        # Verify distance calculation: 45600 - 45000 = 600 km
+        assert data2["distance_since_last"] == 600
+
+        # Verify unit price: 75.50 / 50.00 = 1.51 USD/L
+        assert data2["unit_price"] == pytest.approx(1.51, rel=0.01)
+
+        # Verify consumption metric (L/100km): 50.00 / 600 * 100 = 8.33 L/100km
+        assert data2["consumption_metric"] == pytest.approx(8.33, rel=0.01)
+
+        # Verify cost per km: 75.50 / 600 = 0.1258 USD/km
+        assert data2["cost_per_km"] == pytest.approx(0.1258, rel=0.01)
+
+    def test_create_third_fillup_metrics_based_on_previous(self, user_with_vehicle):
+        """Test that third fill-up metrics are calculated from second fill-up."""
+        user_data, vehicle, client = user_with_vehicle
+
+        # Create first fill-up
+        client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-01",
+            "odometer_reading": 45000,
+            "station_name": "Shell",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 40.00,
+            "total_amount_usd": 50.00
+        })
+
+        # Create second fill-up
+        client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-05",
+            "odometer_reading": 45600,
+            "station_name": "BP",
+            "fuel_brand": "BP",
+            "fuel_grade": "Premium",
+            "quantity_liters": 50.00,
+            "total_amount_usd": 75.50
+        })
+
+        # Create third fill-up
+        third_fillup = {
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-10",
+            "odometer_reading": 46100,  # Drove 500 km since second fill-up
+            "station_name": "Esso",
+            "fuel_brand": "Esso",
+            "fuel_grade": "Regular",
+            "quantity_liters": 42.00,
+            "total_amount_usd": 60.00
+        }
+        response3 = client.post("/api/v1/fillups", json=third_fillup)
+        assert response3.status_code == 201
+        data3 = response3.json()
+
+        # Verify distance is calculated from second fill-up: 46100 - 45600 = 500 km
+        assert data3["distance_since_last"] == 500
+
+        # Verify unit price: 60.00 / 42.00 = 1.428... USD/L
+        assert data3["unit_price"] == pytest.approx(1.428, rel=0.01)
+
+        # Verify consumption metric: 42.00 / 500 * 100 = 8.4 L/100km
+        assert data3["consumption_metric"] == pytest.approx(8.4, rel=0.01)
+
+        # Verify cost per km: 60.00 / 500 = 0.12 USD/km
+        assert data3["cost_per_km"] == pytest.approx(0.12, rel=0.01)
+
+    def test_fillup_metrics_independent_per_vehicle(self, authenticated_user):
+        """Test that metrics are calculated independently for each vehicle."""
+        user_data, client = authenticated_user
+
+        # Create two vehicles
+        vehicle1 = client.post("/api/v1/vehicles", json={"name": "Vehicle 1"}).json()
+        vehicle2 = client.post("/api/v1/vehicles", json={"name": "Vehicle 2"}).json()
+
+        # Create fill-ups for vehicle 1
+        client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle1["id"],
+            "date": "2025-10-01",
+            "odometer_reading": 10000,
+            "station_name": "Shell",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 40.00,
+            "total_amount_usd": 50.00
+        })
+
+        # Create fill-ups for vehicle 2
+        client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle2["id"],
+            "date": "2025-10-01",
+            "odometer_reading": 20000,
+            "station_name": "BP",
+            "fuel_brand": "BP",
+            "fuel_grade": "Premium",
+            "quantity_liters": 35.00,
+            "total_amount_usd": 55.00
+        })
+
+        # Create second fill-up for vehicle 1
+        response_v1 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle1["id"],
+            "date": "2025-10-05",
+            "odometer_reading": 10500,  # 500 km
+            "station_name": "Shell",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 42.00,
+            "total_amount_usd": 60.00
+        })
+        data_v1 = response_v1.json()
+
+        # Create second fill-up for vehicle 2
+        response_v2 = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle2["id"],
+            "date": "2025-10-05",
+            "odometer_reading": 20800,  # 800 km
+            "station_name": "BP",
+            "fuel_brand": "BP",
+            "fuel_grade": "Premium",
+            "quantity_liters": 60.00,
+            "total_amount_usd": 90.00
+        })
+        data_v2 = response_v2.json()
+
+        # Verify vehicle 1 metrics (500 km, 42 L, $60)
+        assert data_v1["distance_since_last"] == 500
+        assert data_v1["consumption_metric"] == pytest.approx(8.4, rel=0.01)  # 42/500*100
+
+        # Verify vehicle 2 metrics (800 km, 60 L, $90)
+        assert data_v2["distance_since_last"] == 800
+        assert data_v2["consumption_metric"] == pytest.approx(7.5, rel=0.01)  # 60/800*100
+
+    def test_fillup_with_very_efficient_consumption(self, user_with_vehicle):
+        """Test fill-up with very efficient car (low consumption)."""
+        user_data, vehicle, client = user_with_vehicle
+
+        # First fill-up
+        client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-01",
+            "odometer_reading": 50000,
+            "station_name": "Shell",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 40.00,
+            "total_amount_usd": 50.00
+        })
+
+        # Second fill-up with efficient consumption
+        response = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-08",
+            "odometer_reading": 50800,  # 800 km
+            "station_name": "Shell",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 35.00,  # Very efficient!
+            "total_amount_usd": 45.00
+        })
+        data = response.json()
+
+        # Verify low consumption: 35 / 800 * 100 = 4.375 L/100km
+        assert data["consumption_metric"] == pytest.approx(4.375, rel=0.01)
+
+    def test_fillup_with_inefficient_consumption(self, user_with_vehicle):
+        """Test fill-up with inefficient car (high consumption)."""
+        user_data, vehicle, client = user_with_vehicle
+
+        # First fill-up
+        client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-01",
+            "odometer_reading": 30000,
+            "station_name": "Shell",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 50.00,
+            "total_amount_usd": 70.00
+        })
+
+        # Second fill-up with high consumption
+        response = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-05",
+            "odometer_reading": 30400,  # Only 400 km
+            "station_name": "Shell",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 70.00,  # Inefficient!
+            "total_amount_usd": 95.00
+        })
+        data = response.json()
+
+        # Verify high consumption: 70 / 400 * 100 = 17.5 L/100km
+        assert data["consumption_metric"] == pytest.approx(17.5, rel=0.01)
+
+
+class TestOdometerMonotonicityRejection:
+    """Test rejecting fill-ups with invalid odometer sequences (T089).
+
+    Requirements:
+    - FR-030: Odometer must increase monotonically (new > previous)
+    """
+
+    def test_reject_fillup_with_same_odometer(self, user_with_vehicle):
+        """Test that fill-up with same odometer as previous is rejected."""
+        user_data, vehicle, client = user_with_vehicle
+
+        # Create first fill-up
+        client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-01",
+            "odometer_reading": 45000,
+            "station_name": "Shell",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 40.00,
+            "total_amount_usd": 50.00
+        })
+
+        # Try to create second fill-up with same odometer
+        response = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-05",
+            "odometer_reading": 45000,  # Same as previous (invalid)
+            "station_name": "BP",
+            "fuel_brand": "BP",
+            "fuel_grade": "Premium",
+            "quantity_liters": 50.00,
+            "total_amount_usd": 75.00
+        })
+
+        assert response.status_code == 400 or response.status_code == 422
+        data = response.json()
+        assert "odometer" in data["detail"].lower()
+        assert "greater" in data["detail"].lower() or "previous" in data["detail"].lower()
+
+    def test_reject_fillup_with_lower_odometer(self, user_with_vehicle):
+        """Test that fill-up with lower odometer than previous is rejected."""
+        user_data, vehicle, client = user_with_vehicle
+
+        # Create first fill-up
+        client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-01",
+            "odometer_reading": 45000,
+            "station_name": "Shell",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 40.00,
+            "total_amount_usd": 50.00
+        })
+
+        # Try to create second fill-up with lower odometer
+        response = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-05",
+            "odometer_reading": 44500,  # Lower than previous (invalid)
+            "station_name": "BP",
+            "fuel_brand": "BP",
+            "fuel_grade": "Premium",
+            "quantity_liters": 50.00,
+            "total_amount_usd": 75.00
+        })
+
+        assert response.status_code == 400 or response.status_code == 422
+        data = response.json()
+        assert "odometer" in data["detail"].lower()
+        assert ("greater" in data["detail"].lower() or
+                "monotonic" in data["detail"].lower() or
+                "previous" in data["detail"].lower())
+
+    def test_reject_fillup_large_odometer_decrease(self, user_with_vehicle):
+        """Test rejecting fill-up with significant odometer decrease."""
+        user_data, vehicle, client = user_with_vehicle
+
+        # Create first fill-up
+        client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-01",
+            "odometer_reading": 100000,
+            "station_name": "Shell",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 40.00,
+            "total_amount_usd": 50.00
+        })
+
+        # Try to create second fill-up with much lower odometer
+        response = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-05",
+            "odometer_reading": 50000,  # Much lower (invalid)
+            "station_name": "BP",
+            "fuel_brand": "BP",
+            "fuel_grade": "Premium",
+            "quantity_liters": 50.00,
+            "total_amount_usd": 75.00
+        })
+
+        assert response.status_code == 400 or response.status_code == 422
+
+    def test_accept_fillup_with_increased_odometer(self, user_with_vehicle):
+        """Test that fill-up with properly increased odometer is accepted."""
+        user_data, vehicle, client = user_with_vehicle
+
+        # Create first fill-up
+        client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-01",
+            "odometer_reading": 45000,
+            "station_name": "Shell",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 40.00,
+            "total_amount_usd": 50.00
+        })
+
+        # Create second fill-up with increased odometer
+        response = client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-05",
+            "odometer_reading": 45001,  # Even 1 km increase is valid
+            "station_name": "BP",
+            "fuel_brand": "BP",
+            "fuel_grade": "Premium",
+            "quantity_liters": 50.00,
+            "total_amount_usd": 75.00
+        })
+
+        assert response.status_code == 201
+
+
+class TestHistoryWithCalculatedMetrics:
+    """Test that history endpoint shows calculated metrics for all entries (T090).
+
+    Requirements:
+    - FR-027: History includes all calculated metrics
+    - Metrics shown for all entries after first
+    """
+
+    def test_history_shows_metrics_for_subsequent_fillups(self, user_with_vehicle):
+        """Test that history displays calculated metrics for all fill-ups after first."""
+        user_data, vehicle, client = user_with_vehicle
+
+        # Create three fill-ups
+        fillups = [
+            {
+                "vehicle_id": vehicle["id"],
+                "date": "2025-10-01",
+                "odometer_reading": 45000,
+                "station_name": "Shell 1",
+                "fuel_brand": "Shell",
+                "fuel_grade": "Regular",
+                "quantity_liters": 40.00,
+                "total_amount_usd": 50.00
+            },
+            {
+                "vehicle_id": vehicle["id"],
+                "date": "2025-10-05",
+                "odometer_reading": 45600,  # 600 km
+                "station_name": "BP 1",
+                "fuel_brand": "BP",
+                "fuel_grade": "Premium",
+                "quantity_liters": 50.00,
+                "total_amount_usd": 75.50
+            },
+            {
+                "vehicle_id": vehicle["id"],
+                "date": "2025-10-10",
+                "odometer_reading": 46100,  # 500 km
+                "station_name": "Esso 1",
+                "fuel_brand": "Esso",
+                "fuel_grade": "Regular",
+                "quantity_liters": 42.00,
+                "total_amount_usd": 60.00
+            }
+        ]
+
+        for fillup in fillups:
+            client.post("/api/v1/fillups", json=fillup)
+
+        # Get history
+        response = client.get("/api/v1/fillups")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["total"] == 3
+        items = data["items"]
+
+        # History should be sorted by date descending (newest first)
+        assert items[0]["station_name"] == "Esso 1"  # Oct 10
+        assert items[1]["station_name"] == "BP 1"    # Oct 5
+        assert items[2]["station_name"] == "Shell 1" # Oct 1
+
+        # First fill-up (Shell 1) should have no distance-based metrics
+        shell_fillup = items[2]
+        assert shell_fillup["distance_since_last"] is None
+        assert shell_fillup["consumption_metric"] is None
+        assert shell_fillup["cost_per_km"] is None
+
+        # Second fill-up (BP 1) should have calculated metrics
+        bp_fillup = items[1]
+        assert bp_fillup["distance_since_last"] == 600
+        assert bp_fillup["consumption_metric"] is not None
+        assert bp_fillup["cost_per_km"] is not None
+
+        # Third fill-up (Esso 1) should have calculated metrics
+        esso_fillup = items[0]
+        assert esso_fillup["distance_since_last"] == 500
+        assert esso_fillup["consumption_metric"] is not None
+        assert esso_fillup["cost_per_km"] is not None
+
+    def test_history_unit_price_shown_for_all_fillups(self, user_with_vehicle):
+        """Test that unit price is shown for all fill-ups (including first)."""
+        user_data, vehicle, client = user_with_vehicle
+
+        # Create two fill-ups
+        client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-01",
+            "odometer_reading": 45000,
+            "station_name": "Shell",
+            "fuel_brand": "Shell",
+            "fuel_grade": "Regular",
+            "quantity_liters": 40.00,
+            "total_amount_usd": 50.00
+        })
+
+        client.post("/api/v1/fillups", json={
+            "vehicle_id": vehicle["id"],
+            "date": "2025-10-05",
+            "odometer_reading": 45600,
+            "station_name": "BP",
+            "fuel_brand": "BP",
+            "fuel_grade": "Premium",
+            "quantity_liters": 50.00,
+            "total_amount_usd": 75.50
+        })
+
+        # Get history
+        response = client.get("/api/v1/fillups")
+        data = response.json()
+        items = data["items"]
+
+        # All fill-ups should have unit_price (not distance-dependent)
+        for item in items:
+            assert "unit_price" in item
+            assert item["unit_price"] is not None
+            assert item["unit_price"] > 0

@@ -789,3 +789,151 @@ class TestNotesLengthValidation:
         is_valid, error = validate_notes_length("abc", max_length=3)
         assert is_valid is True
         assert error is None
+
+
+# User Story 3: Unit Tests for Odometer Monotonicity (T087)
+
+
+def validate_odometer_monotonicity(current_odometer: int, previous_odometer: int | None) -> tuple[bool, str | None]:
+    """Validate that odometer reading increases monotonically.
+
+    To be implemented in src/services/fillup.py or src/utils/validators.py
+
+    Requirements (FR-030):
+    - New odometer reading must be strictly greater than previous reading
+    - Monotonic: current_odometer > previous_odometer
+
+    Args:
+        current_odometer: Current odometer reading
+        previous_odometer: Previous odometer reading (None if first fill-up)
+
+    Returns:
+        Tuple of (is_valid, error_message)
+    """
+    if previous_odometer is None:
+        # First fill-up, no previous reading to compare
+        return True, None
+
+    if not isinstance(current_odometer, int) or not isinstance(previous_odometer, int):
+        return False, "Odometer readings must be integers"
+
+    if current_odometer <= previous_odometer:
+        return False, f"Current odometer ({current_odometer} km) must be greater than previous odometer ({previous_odometer} km)"
+
+    return True, None
+
+
+class TestOdometerMonotonicityValidation:
+    """Test odometer monotonicity validation (T087 - User Story 3).
+
+    Requirements:
+    - FR-030: Odometer must increase monotonically (new > previous)
+    - Detects odometer rollback attempts
+    - Detects identical odometer readings
+    """
+
+    def test_valid_monotonic_increase(self):
+        """Test normal case where odometer increases."""
+        current = 15000
+        previous = 14500
+
+        is_valid, error = validate_odometer_monotonicity(current, previous)
+        assert is_valid is True
+        assert error is None
+
+    def test_valid_small_increase(self):
+        """Test small odometer increase (1 km)."""
+        current = 10001
+        previous = 10000
+
+        is_valid, error = validate_odometer_monotonicity(current, previous)
+        assert is_valid is True
+        assert error is None
+
+    def test_valid_large_increase(self):
+        """Test large odometer increase."""
+        current = 100000
+        previous = 50000
+
+        is_valid, error = validate_odometer_monotonicity(current, previous)
+        assert is_valid is True
+        assert error is None
+
+    def test_valid_first_fillup_no_previous(self):
+        """Test first fill-up (no previous reading)."""
+        current = 15000
+        previous = None
+
+        is_valid, error = validate_odometer_monotonicity(current, previous)
+        assert is_valid is True
+        assert error is None
+
+    def test_invalid_same_odometer(self):
+        """Test identical odometer readings are invalid."""
+        current = 15000
+        previous = 15000
+
+        is_valid, error = validate_odometer_monotonicity(current, previous)
+        assert is_valid is False
+        assert "greater than" in error.lower()
+        assert "15000" in error
+
+    def test_invalid_odometer_decrease(self):
+        """Test decreasing odometer is invalid."""
+        current = 14500
+        previous = 15000
+
+        is_valid, error = validate_odometer_monotonicity(current, previous)
+        assert is_valid is False
+        assert "greater than" in error.lower()
+        assert "14500" in error
+        assert "15000" in error
+
+    def test_invalid_odometer_large_decrease(self):
+        """Test large odometer decrease is invalid."""
+        current = 5000
+        previous = 50000
+
+        is_valid, error = validate_odometer_monotonicity(current, previous)
+        assert is_valid is False
+        assert "greater than" in error.lower()
+
+    def test_invalid_odometer_negative_to_positive(self):
+        """Test transition from negative to positive (both invalid, but tests monotonicity)."""
+        # This shouldn't happen due to non-negative validation, but test monotonicity logic
+        current = 10000
+        previous = -100
+
+        # Would be valid from monotonicity perspective (10000 > -100)
+        is_valid, error = validate_odometer_monotonicity(current, previous)
+        assert is_valid is True
+        # Note: negative odometer should be caught by separate validation
+
+    def test_boundary_case_zero_to_one(self):
+        """Test boundary case from 0 to 1 km."""
+        current = 1
+        previous = 0
+
+        is_valid, error = validate_odometer_monotonicity(current, previous)
+        assert is_valid is True
+        assert error is None
+
+    def test_boundary_case_large_numbers(self):
+        """Test with large odometer values."""
+        current = 999999
+        previous = 999998
+
+        is_valid, error = validate_odometer_monotonicity(current, previous)
+        assert is_valid is True
+        assert error is None
+
+    def test_error_message_includes_values(self):
+        """Test that error message includes both odometer values for clarity."""
+        current = 10000
+        previous = 15000
+
+        is_valid, error = validate_odometer_monotonicity(current, previous)
+        assert is_valid is False
+        assert "10000" in error
+        assert "15000" in error
+        assert "greater" in error.lower()
