@@ -1,0 +1,1123 @@
+openapi: 3.0.3
+info:
+  title: Fuel Tracker MVP API
+  description: RESTful JSON API for tracking fuel consumption, costs, and efficiency metrics across multiple vehicles
+  version: 1.0.0
+  contact:
+    name: Fuel Tracker MVP Team
+
+servers:
+  - url: http://localhost:8000
+    description: Local development server
+
+tags:
+  - name: Authentication
+    description: User signup, login, logout operations
+  - name: Vehicles
+    description: Vehicle management (CRUD operations)
+  - name: Fill-Ups
+    description: Fuel entry management with calculated metrics
+  - name: Statistics
+    description: Dashboard and analytical statistics
+  - name: Data Export
+    description: CSV export and account deletion
+
+paths:
+  /api/auth/signup:
+    post:
+      tags: [Authentication]
+      summary: Create new user account
+      description: Register a new driver account with email and password
+      operationId: signup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignupRequest'
+      responses:
+        '201':
+          description: Account created successfully, user automatically signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+          headers:
+            Set-Cookie:
+              description: Session cookie (HTTP-only, Secure)
+              schema:
+                type: string
+                example: session_id=abc123; HttpOnly; Secure; SameSite=Lax
+        '400':
+          description: Validation error (email already exists, password policy violation)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid request payload (missing fields, invalid format)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+
+  /api/auth/login:
+    post:
+      tags: [Authentication]
+      summary: Authenticate user
+      description: Sign in with email and password credentials
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Authentication successful, session created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+          headers:
+            Set-Cookie:
+              description: Session cookie (HTTP-only, Secure)
+              schema:
+                type: string
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/auth/logout:
+    post:
+      tags: [Authentication]
+      summary: Sign out user
+      description: Invalidate current session
+      operationId: logout
+      security:
+        - sessionAuth: []
+      responses:
+        '204':
+          description: Logout successful, session invalidated
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/vehicles:
+    get:
+      tags: [Vehicles]
+      summary: List user's vehicles
+      description: Retrieve all vehicles belonging to authenticated user
+      operationId: listVehicles
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: List of vehicles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VehicleResponse'
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    post:
+      tags: [Vehicles]
+      summary: Create new vehicle
+      description: Add a new vehicle to user's account
+      operationId: createVehicle
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateVehicleRequest'
+      responses:
+        '201':
+          description: Vehicle created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VehicleResponse'
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation error (missing name field)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+
+  /api/vehicles/{vehicle_id}:
+    get:
+      tags: [Vehicles]
+      summary: Get vehicle details
+      description: Retrieve a single vehicle by ID
+      operationId: getVehicle
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: vehicle_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Vehicle details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VehicleResponse'
+        '404':
+          description: Vehicle not found or does not belong to user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    put:
+      tags: [Vehicles]
+      summary: Update vehicle
+      description: Update vehicle information (name, make, model, year, fuel_type)
+      operationId: updateVehicle
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: vehicle_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateVehicleRequest'
+      responses:
+        '200':
+          description: Vehicle updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VehicleResponse'
+        '404':
+          description: Vehicle not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      tags: [Vehicles]
+      summary: Delete vehicle
+      description: Delete vehicle and cascade delete all associated fill-ups (requires explicit confirmation)
+      operationId: deleteVehicle
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: vehicle_id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: confirm
+          in: query
+          description: Must be "true" if vehicle has fill-ups
+          required: false
+          schema:
+            type: boolean
+      responses:
+        '204':
+          description: Vehicle deleted successfully
+        '400':
+          description: Confirmation required (vehicle has fill-ups)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                detail: "Vehicle has 15 fill-ups. Set confirm=true to proceed with cascade deletion."
+                correlation_id: "550e8400-e29b-41d4-a716-446655440000"
+        '404':
+          description: Vehicle not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/fillups:
+    get:
+      tags: [Fill-Ups]
+      summary: List fill-ups with pagination and filters
+      description: Retrieve fill-ups for authenticated user with sorting, filtering, and pagination
+      operationId: listFillUps
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: page
+          in: query
+          description: Page number (1-indexed)
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: limit
+          in: query
+          description: Entries per page
+          schema:
+            type: integer
+            default: 25
+            minimum: 1
+            maximum: 100
+        - name: vehicle_id
+          in: query
+          description: Filter by vehicle ID
+          schema:
+            type: integer
+        - name: start_date
+          in: query
+          description: Filter by date range (start)
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          description: Filter by date range (end)
+          schema:
+            type: string
+            format: date
+        - name: brand
+          in: query
+          description: Filter by fuel brand (partial match, case-insensitive)
+          schema:
+            type: string
+        - name: grade
+          in: query
+          description: Filter by fuel grade (partial match, case-insensitive)
+          schema:
+            type: string
+        - name: station
+          in: query
+          description: Filter by station name (partial match, case-insensitive)
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Paginated list of fill-ups with calculated metrics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFillUpsResponse'
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    post:
+      tags: [Fill-Ups]
+      summary: Create new fill-up entry
+      description: Record a new fuel fill-up with validation (odometer > previous, no future dates)
+      operationId: createFillUp
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFillUpRequest'
+      responses:
+        '201':
+          description: Fill-up created successfully with calculated metrics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FillUpResponse'
+        '400':
+          description: Validation error (odometer not greater than previous, future date, invalid values)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                detail: "Odometer reading must be greater than previous reading (45,450 km)"
+                correlation_id: "550e8400-e29b-41d4-a716-446655440000"
+        '422':
+          description: Invalid request payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+
+  /api/fillups/{fillup_id}:
+    get:
+      tags: [Fill-Ups]
+      summary: Get fill-up details
+      description: Retrieve a single fill-up entry with calculated metrics
+      operationId: getFillUp
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: fillup_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Fill-up details with metrics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FillUpResponse'
+        '404':
+          description: Fill-up not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    put:
+      tags: [Fill-Ups]
+      summary: Update fill-up entry
+      description: Edit fill-up entry and recalculate dependent metrics
+      operationId: updateFillUp
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: fillup_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateFillUpRequest'
+      responses:
+        '200':
+          description: Fill-up updated successfully, metrics recalculated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FillUpResponse'
+        '400':
+          description: Validation error (odometer sequence violation, invalid date)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Fill-up not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      tags: [Fill-Ups]
+      summary: Delete fill-up entry
+      description: Delete fill-up and recalculate metrics for subsequent entries
+      operationId: deleteFillUp
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: fillup_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Fill-up deleted successfully, dependent metrics recalculated
+        '404':
+          description: Fill-up not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/stats/dashboard:
+    get:
+      tags: [Statistics]
+      summary: Get dashboard summary statistics
+      description: Retrieve rolling averages and aggregates for selected period and vehicle
+      operationId: getDashboardStats
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: period
+          in: query
+          description: Time period for rolling averages
+          schema:
+            type: string
+            enum: [last_30_days, last_90_days, year_to_date, custom]
+            default: last_30_days
+        - name: start_date
+          in: query
+          description: Custom period start date (required if period=custom)
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          description: Custom period end date (required if period=custom)
+          schema:
+            type: string
+            format: date
+        - name: vehicle_id
+          in: query
+          description: Filter by vehicle (omit for all vehicles)
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Dashboard summary statistics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardStatsResponse'
+        '400':
+          description: Invalid period or missing custom date range
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/stats/brand-comparison:
+    get:
+      tags: [Statistics]
+      summary: Get fuel brand/grade comparison
+      description: Retrieve average costs and consumption grouped by fuel brand and grade
+      operationId: getBrandComparison
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: vehicle_id
+          in: query
+          description: Filter by vehicle (omit for all vehicles)
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Brand/grade comparison table
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BrandComparisonResponse'
+
+  /api/export:
+    get:
+      tags: [Data Export]
+      summary: Export user data to CSV
+      description: Download all user data (vehicles, fill-ups) in CSV format
+      operationId: exportData
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: CSV file with all user data
+          content:
+            text/csv:
+              schema:
+                type: string
+          headers:
+            Content-Disposition:
+              description: Attachment filename
+              schema:
+                type: string
+                example: 'attachment; filename="fuel-tracker-export-2025-10-11.csv"'
+
+  /api/account:
+    delete:
+      tags: [Data Export]
+      summary: Delete user account
+      description: Permanently delete user account and all associated data (vehicles, fill-ups)
+      operationId: deleteAccount
+      security:
+        - sessionAuth: []
+      responses:
+        '204':
+          description: Account deleted successfully
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  securitySchemes:
+    sessionAuth:
+      type: apiKey
+      in: cookie
+      name: session_id
+      description: Session-based authentication via HTTP-only cookies
+
+  schemas:
+    # Authentication Schemas
+    SignupRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          description: Valid email address (unique across all users)
+          example: driver@example.com
+        password:
+          type: string
+          format: password
+          minLength: 8
+          description: Minimum 8 characters, at least 1 letter and 1 number
+          example: SecurePass1
+        display_name:
+          type: string
+          maxLength: 100
+          description: Optional user display name
+          example: Alex Driver
+
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: driver@example.com
+        password:
+          type: string
+          format: password
+          example: SecurePass1
+
+    UserResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        email:
+          type: string
+          format: email
+          example: driver@example.com
+        display_name:
+          type: string
+          nullable: true
+          example: Alex Driver
+        preferred_distance_unit:
+          type: string
+          enum: [km, mi]
+          example: km
+        preferred_volume_unit:
+          type: string
+          enum: [liters, gallons]
+          example: liters
+        timezone:
+          type: string
+          example: America/New_York
+        created_at:
+          type: string
+          format: date-time
+          example: '2025-01-15T10:00:00Z'
+
+    # Vehicle Schemas
+    CreateVehicleRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Required label for vehicle
+          example: My Honda Civic
+        make:
+          type: string
+          maxLength: 50
+          nullable: true
+          example: Honda
+        model:
+          type: string
+          maxLength: 50
+          nullable: true
+          example: Civic
+        year:
+          type: integer
+          minimum: 1900
+          nullable: true
+          example: 2020
+        fuel_type:
+          type: string
+          maxLength: 30
+          nullable: true
+          example: Gasoline
+
+    UpdateVehicleRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: My Updated Honda
+        make:
+          type: string
+          maxLength: 50
+          nullable: true
+          example: Honda
+        model:
+          type: string
+          maxLength: 50
+          nullable: true
+          example: Civic
+        year:
+          type: integer
+          minimum: 1900
+          nullable: true
+          example: 2020
+        fuel_type:
+          type: string
+          maxLength: 30
+          nullable: true
+          example: Diesel
+
+    VehicleResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        user_id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: My Honda Civic
+        make:
+          type: string
+          nullable: true
+          example: Honda
+        model:
+          type: string
+          nullable: true
+          example: Civic
+        year:
+          type: integer
+          nullable: true
+          example: 2020
+        fuel_type:
+          type: string
+          nullable: true
+          example: Gasoline
+        fillup_count:
+          type: integer
+          description: Number of fill-ups for this vehicle
+          example: 15
+        created_at:
+          type: string
+          format: date-time
+          example: '2025-01-15T10:05:00Z'
+        updated_at:
+          type: string
+          format: date-time
+          example: '2025-01-15T10:05:00Z'
+
+    # Fill-Up Schemas
+    CreateFillUpRequest:
+      type: object
+      required:
+        - vehicle_id
+        - date
+        - odometer_reading
+        - station_name
+        - fuel_brand
+        - fuel_grade
+        - quantity_liters
+        - total_amount_usd
+      properties:
+        vehicle_id:
+          type: integer
+          description: ID of vehicle for this fill-up
+          example: 1
+        date:
+          type: string
+          format: date
+          description: Fill-up date (cannot be future)
+          example: '2025-01-23'
+        odometer_reading:
+          type: integer
+          minimum: 0
+          description: Odometer value in kilometers (must be greater than previous for same vehicle)
+          example: 45450
+        station_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: BP Highway
+        fuel_brand:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: Free text fuel brand name
+          example: BP
+        fuel_grade:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: Free text fuel grade
+          example: Premium
+        quantity_liters:
+          type: number
+          format: float
+          minimum: 0.01
+          multipleOf: 0.01
+          description: Fuel volume in liters (2 decimal places)
+          example: 38.50
+        total_amount_usd:
+          type: number
+          format: float
+          minimum: 0.01
+          multipleOf: 0.01
+          description: Total cost in USD (2 decimal places)
+          example: 55.00
+        notes:
+          type: string
+          maxLength: 500
+          nullable: true
+          description: Optional user notes
+          example: Premium fuel for highway trip
+
+    UpdateFillUpRequest:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+          example: '2025-01-24'
+        odometer_reading:
+          type: integer
+          minimum: 0
+          example: 45500
+        station_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Shell Downtown
+        fuel_brand:
+          type: string
+          minLength: 1
+          maxLength: 50
+          example: Shell
+        fuel_grade:
+          type: string
+          minLength: 1
+          maxLength: 50
+          example: Regular
+        quantity_liters:
+          type: number
+          format: float
+          minimum: 0.01
+          multipleOf: 0.01
+          example: 40.00
+        total_amount_usd:
+          type: number
+          format: float
+          minimum: 0.01
+          multipleOf: 0.01
+          example: 50.00
+        notes:
+          type: string
+          maxLength: 500
+          nullable: true
+          example: Updated notes
+
+    FillUpResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 2
+        vehicle_id:
+          type: integer
+          example: 1
+        date:
+          type: string
+          format: date
+          example: '2025-01-23'
+        odometer_reading:
+          type: integer
+          description: Odometer in km (canonical)
+          example: 45450
+        station_name:
+          type: string
+          example: BP Highway
+        fuel_brand:
+          type: string
+          example: BP
+        fuel_grade:
+          type: string
+          example: Premium
+        quantity_liters:
+          type: number
+          format: float
+          description: Volume in liters (canonical)
+          example: 38.50
+        total_amount_usd:
+          type: number
+          format: float
+          description: Cost in USD
+          example: 55.00
+        notes:
+          type: string
+          nullable: true
+          example: null
+        distance_since_last:
+          type: integer
+          nullable: true
+          description: Distance traveled since previous fill-up (km), null if first entry
+          example: 450
+        unit_price:
+          type: number
+          format: float
+          nullable: true
+          description: Price per liter (USD/L), null if first entry
+          example: 1.43
+        consumption_metric:
+          type: number
+          format: float
+          nullable: true
+          description: Fuel consumption in L/100km, null if first entry or distance=0
+          example: 8.6
+        consumption_imperial:
+          type: number
+          format: float
+          nullable: true
+          description: Fuel efficiency in MPG, null if first entry or distance=0
+          example: 27.4
+        cost_per_km:
+          type: number
+          format: float
+          nullable: true
+          description: Cost per km (USD/km), null if distance=0
+          example: 0.12
+        cost_per_mile:
+          type: number
+          format: float
+          nullable: true
+          description: Cost per mile (USD/mi), null if distance=0
+          example: 0.20
+        created_at:
+          type: string
+          format: date-time
+          example: '2025-01-23T07:15:00Z'
+        updated_at:
+          type: string
+          format: date-time
+          example: '2025-01-23T07:15:00Z'
+
+    PaginatedFillUpsResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FillUpResponse'
+        total:
+          type: integer
+          description: Total number of fill-ups matching filters
+          example: 150
+        page:
+          type: integer
+          description: Current page number
+          example: 1
+        limit:
+          type: integer
+          description: Entries per page
+          example: 25
+        total_pages:
+          type: integer
+          description: Total number of pages
+          example: 6
+
+    # Statistics Schemas
+    DashboardStatsResponse:
+      type: object
+      properties:
+        period:
+          type: string
+          description: Selected period
+          example: last_30_days
+        start_date:
+          type: string
+          format: date
+          example: '2025-09-11'
+        end_date:
+          type: string
+          format: date
+          example: '2025-10-11'
+        vehicle_id:
+          type: integer
+          nullable: true
+          description: Filtered vehicle ID or null for all vehicles
+          example: null
+        avg_consumption:
+          type: number
+          format: float
+          nullable: true
+          description: Average fuel consumption (L/100km or MPG depending on user preference)
+          example: 8.5
+        avg_cost_per_liter:
+          type: number
+          format: float
+          nullable: true
+          description: Average price per liter
+          example: 1.35
+        avg_cost_per_km:
+          type: number
+          format: float
+          nullable: true
+          description: Average cost per km
+          example: 0.11
+        avg_distance_per_day:
+          type: number
+          format: float
+          nullable: true
+          description: Average distance per day
+          example: 50.5
+        total_spend:
+          type: number
+          format: float
+          description: Total amount spent in period
+          example: 350.00
+        total_distance:
+          type: integer
+          description: Total distance traveled in period
+          example: 1500
+        fillup_count:
+          type: integer
+          description: Number of fill-ups in period
+          example: 7
+        cost_over_time:
+          type: array
+          description: Time series data for cost per liter chart
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+                format: date
+              cost_per_liter:
+                type: number
+                format: float
+        consumption_over_time:
+          type: array
+          description: Time series data for consumption chart
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+                format: date
+              consumption:
+                type: number
+                format: float
+
+    BrandComparisonResponse:
+      type: object
+      properties:
+        brand:
+          type: string
+          description: Fuel brand name
+          example: Shell
+        grade:
+          type: string
+          description: Fuel grade
+          example: Premium
+        avg_cost_per_liter:
+          type: number
+          format: float
+          description: Average price per liter for this brand/grade
+          example: 1.45
+        avg_consumption:
+          type: number
+          format: float
+          description: Average fuel consumption for this brand/grade (L/100km or MPG)
+          example: 8.2
+        avg_cost_per_km:
+          type: number
+          format: float
+          description: Average cost per km for this brand/grade
+          example: 0.12
+        fillup_count:
+          type: integer
+          description: Number of fill-ups with this brand/grade
+          example: 12
+
+    # Error Schemas
+    ErrorResponse:
+      type: object
+      properties:
+        detail:
+          type: string
+          description: Human-readable error message
+          example: Odometer reading must be greater than previous reading (45,450 km)
+        correlation_id:
+          type: string
+          format: uuid
+          description: Unique ID for error tracking and logging
+          example: 550e8400-e29b-41d4-a716-446655440000
+
+    ValidationErrorResponse:
+      type: object
+      properties:
+        detail:
+          type: array
+          items:
+            type: object
+            properties:
+              loc:
+                type: array
+                description: Location of validation error (field path)
+                items:
+                  type: string
+                example: ['body', 'quantity_liters']
+              msg:
+                type: string
+                description: Validation error message
+                example: ensure this value is greater than 0
+              type:
+                type: string
+                description: Error type
+                example: value_error.number.not_gt
