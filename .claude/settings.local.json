@@ -15,7 +15,10 @@
       "Bash(npm run build:*)",
       "Bash(npm run lint)",
       "Bash(npm run format:*)",
-      "Read(//dev/**)"
+      "Read(//dev/**)",
+      "Bash(git merge:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)"
     ],
     "deny": [],
     "ask": []
